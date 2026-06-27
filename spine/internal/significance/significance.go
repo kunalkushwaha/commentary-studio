@@ -28,11 +28,17 @@ var baseByTag = map[string]float64{
 // Score returns the significance of ev given the current stream state.
 // state holds numeric fields like "runs_required" and "wickets".
 func (Scorer) Score(ev *commentaryv1.Event, state map[string]float64) float64 {
-	base := 0.20 // a scoring single/general delivery
+	// Base score is the most significant recognized tag; if no tag is
+	// recognized (e.g. a scoring single), fall back to a generic delivery.
+	base := 0.20
+	best, found := 0.0, false
 	for _, tag := range ev.Tags {
-		if b, ok := baseByTag[tag]; ok && b > base {
-			base = b
+		if b, ok := baseByTag[tag]; ok && (!found || b > best) {
+			best, found = b, true
 		}
+	}
+	if found {
+		base = best
 	}
 
 	// Contextual modifier: a tight run-chase raises the stakes of every ball

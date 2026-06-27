@@ -63,7 +63,7 @@ Recommended order to break ground:
 - [x] `P0-SPINE-3` Validation (require event_id/stream_id/type) + in-memory dedup by `event_id`; bad lines reported but don't stop the stream. Unit-tested. (Durable dedup + out-of-order reconciliation deferred to P1-FEED.)
 - [x] `P0-SPINE-4` Match State / Context engine (`internal/state`): per-stream state hash + rolling window in Redis (LPUSH/LTRIM), TTL on hot keys, stream isolation. Unit-tested with miniredis (state merge, window trim, isolation).
 - [x] `P0-SPINE-5` Significance scorer (`internal/significance`): tag-based base scores (wicket>six>four>dot) + chase contextual modifier, clamped [0,1]. Unit-tested (ordering, chase, clamp).
-- [ ] `P0-SPINE-6` Commentary Planner/Pacer v0: decide which events earn a beat and emit a generation request; basic spacing only (full preemption is Phase 1). (design §8.5)
+- [x] `P0-SPINE-6` Commentary Planner/Pacer (`internal/pacer` + `spine pace`): consumes `cs.events` → state.Apply → score → emits `GenerationRequest` (event+window+persona+tier+energy) to `cs.beats` above the floor. Phase-0 pins Light-AI; score→tier dial ready behind a flag. Unit-tested + **validated e2e** (6 events scored 0.20–0.95 with chase context, requests decoded cross-language).
 - [ ] `P0-SPINE-7` Delivery: fan out text + audio refs to subscribers over WebSocket/SSE.
 
 ### P0-GEN — Python generation + voice service
