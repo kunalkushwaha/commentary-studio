@@ -22,9 +22,11 @@ sdk/dist/
 # Generated protobuf code IS committed (so the repo builds without buf/network).
 # Regenerate with `make proto-gen` after editing proto/.
 
-# Local data / artifacts
+# Local data / artifacts (recorded/licensed match files stay out of git),
+# but small hand-made samples under data/samples/ are committed.
 /data/*
 !/data/.gitkeep
+!/data/samples/
 /deploy/local/volumes/
 *.wav
 *.mp3

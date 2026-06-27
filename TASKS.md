@@ -58,9 +58,9 @@ Recommended order to break ground:
 - [x] `P0-CONTRACTS-4` Topics + keying documented in `docs/topics.md`: `cs.events`/`cs.beats`, keyed by `stream_id`; partitions/retention as config.
 
 ### P0-SPINE — Go service
-- [ ] `P0-SPINE-1` Ingestion entrypoint: accept replayed events (file/HTTP) and publish canonical `Event`s to Redpanda.
-- [ ] `P0-SPINE-2` Cricket adapter v0: map a chosen cricket feed schema → canonical `Event`; populate `type`, `actors`, `state_delta`, `tags`. Declarative mapping where possible.
-- [ ] `P0-SPINE-3` Validation & dedup: idempotency keys, basic out-of-order handling.
+- [x] `P0-SPINE-1` `spine ingest` subcommand: reads JSONL (file/stdin), maps via adapter, publishes canonical `Event`s to `cs.events` keyed by `stream_id`. Kafka via franz-go (`internal/busio`). **Validated e2e** against Redpanda: 6 events, single partition, in order.
+- [x] `P0-SPINE-2` Cricket adapter (`internal/adapter`): maps ball-by-ball schema → `Event` with `type`, `actors`, `state_delta`, `tags`; deterministic `event_id` for dedup; chase `runs_required`. Unit-tested (boundary/wicket/chase/bad-record).
+- [x] `P0-SPINE-3` Validation (require event_id/stream_id/type) + in-memory dedup by `event_id`; bad lines reported but don't stop the stream. Unit-tested. (Durable dedup + out-of-order reconciliation deferred to P1-FEED.)
 - [ ] `P0-SPINE-4` Match State / Context engine: per-stream running state + rolling recent-event window, backed by Redis. (design §8.3)
 - [ ] `P0-SPINE-5` Significance scorer v0: simple domain rules (wicket > boundary > dot) producing a 0–1 score. (design §8.4)
 - [ ] `P0-SPINE-6` Commentary Planner/Pacer v0: decide which events earn a beat and emit a generation request; basic spacing only (full preemption is Phase 1). (design §8.5)
@@ -171,6 +171,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P0-SPINE-1..3 · Go spine: `ingest` subcommand + cricket adapter + validation/dedup → cs.events (franz-go). Unit tests green; e2e verified against Redpanda with Go→Python proto round-trip. Added GenerationRequest proto.
 - 2026-06-27 · P0-CONTRACTS-1..4 · Defined Event + Beat protos; buf codegen to Go/Python/TS validated (build/import/typecheck); topics + stream_id keying documented; generated code committed.
 - 2026-06-27 · P0-SETUP-1..5 · Scaffolded monorepo: git init, .gitignore/LICENSE/README, monorepo layout (spine/generation/sdk/proto/deploy/data) with module manifests, Makefile, CI stub.
 - 2026-06-27 · P0-SETUP-3 · Local docker-compose stack (Redpanda, Redis, Postgres+pgvector, MinIO, Redpanda Console) pulled, booted, and smoke-tested green on laptop.

@@ -1,0 +1,6 @@
+{"match_id":"demo-rcb-mi","inning":2,"over":18,"ball":1,"batter":"V Kohli","bowler":"J Bumrah","runs_batter":1,"runs_extras":0,"team":"RCB","team_score":139,"team_wickets":3,"target":150}
+{"match_id":"demo-rcb-mi","inning":2,"over":18,"ball":2,"batter":"F du Plessis","bowler":"J Bumrah","runs_batter":0,"runs_extras":0,"team":"RCB","team_score":139,"team_wickets":3,"target":150}
+{"match_id":"demo-rcb-mi","inning":2,"over":18,"ball":3,"batter":"F du Plessis","bowler":"J Bumrah","runs_batter":4,"runs_extras":0,"shot":"cover-drive","team":"RCB","team_score":143,"team_wickets":3,"target":150}
+{"match_id":"demo-rcb-mi","inning":2,"over":18,"ball":4,"batter":"F du Plessis","bowler":"J Bumrah","runs_batter":0,"runs_extras":0,"wicket":"caught","team":"RCB","team_score":143,"team_wickets":4,"target":150}
+{"match_id":"demo-rcb-mi","inning":2,"over":18,"ball":5,"batter":"V Kohli","bowler":"J Bumrah","runs_batter":6,"runs_extras":0,"shot":"pull","team":"RCB","team_score":149,"team_wickets":4,"target":150}
+{"match_id":"demo-rcb-mi","inning":2,"over":18,"ball":6,"batter":"V Kohli","bowler":"J Bumrah","runs_batter":1,"runs_extras":0,"team":"RCB","team_score":150,"team_wickets":4,"target":150}

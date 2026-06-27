@@ -4,6 +4,8 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv1";
 import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv1";
+import type { Event } from "./event_pb";
+import { file_commentary_v1_event } from "./event_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
 import type { Message } from "@bufbuild/protobuf";
@@ -12,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file commentary/v1/beat.proto.
  */
 export const file_commentary_v1_beat: GenFile = /*@__PURE__*/
-  fileDesc("Chhjb21tZW50YXJ5L3YxL2JlYXQucHJvdG8SDWNvbW1lbnRhcnkudjEi/gIKBEJlYXQSDwoHYmVhdF9pZBgBIAEoCRIRCglzdHJlYW1faWQYAiABKAkSEAoIZXZlbnRfaWQYAyABKAkSDAoEdGV4dBgEIAEoCRIQCghsYW5ndWFnZRgFIAEoCRIRCglhdWRpb19yZWYYBiABKAkSFAoMYXVkaW9fZm9ybWF0GAcgASgJEhkKEWF1ZGlvX2R1cmF0aW9uX21zGAggASgNEhIKCnBlcnNvbmFfaWQYCSABKAkSDgoGZW5lcmd5GAogASgBEhQKDHNpZ25pZmljYW5jZRgLIAEoARItCgR0aWVyGAwgASgOMh8uY29tbWVudGFyeS52MS5JbnRlbGxpZ2VuY2VUaWVyEhAKCHByaW9yaXR5GA0gASgNEi4KCmNyZWF0ZWRfdHMYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjEKDXBsYXlfYWZ0ZXJfdHMYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wKsIBChBJbnRlbGxpZ2VuY2VUaWVyEiEKHUlOVEVMTElHRU5DRV9USUVSX1VOU1BFQ0lGSUVEEAASHgoaSU5URUxMSUdFTkNFX1RJRVJfVEVNUExBVEUQARIeChpJTlRFTExJR0VOQ0VfVElFUl9MSUdIVF9BSRACEisKJ0lOVEVMTElHRU5DRV9USUVSX0FOQUxZVElDQUxfSElTVE9SSUNBTBADEh4KGklOVEVMTElHRU5DRV9USUVSX0ZVTExfTExNEARCzAEKEWNvbS5jb21tZW50YXJ5LnYxQglCZWF0UHJvdG9QAVpXZ2l0aHViLmNvbS9rdW5hbGt1c2h3YWhhL2NvbW1lbnRhcnktc3R1ZGlvL3NwaW5lL2ludGVybmFsL3BiL2NvbW1lbnRhcnkvdjE7Y29tbWVudGFyeXYxogIDQ1hYqgINQ29tbWVudGFyeS5WMcoCDUNvbW1lbnRhcnlcVjHiAhlDb21tZW50YXJ5XFYxXEdQQk1ldGFkYXRh6gIOQ29tbWVudGFyeTo6VjFiBnByb3RvMw", [file_google_protobuf_timestamp]);
+  fileDesc("Chhjb21tZW50YXJ5L3YxL2JlYXQucHJvdG8SDWNvbW1lbnRhcnkudjEi/gIKBEJlYXQSDwoHYmVhdF9pZBgBIAEoCRIRCglzdHJlYW1faWQYAiABKAkSEAoIZXZlbnRfaWQYAyABKAkSDAoEdGV4dBgEIAEoCRIQCghsYW5ndWFnZRgFIAEoCRIRCglhdWRpb19yZWYYBiABKAkSFAoMYXVkaW9fZm9ybWF0GAcgASgJEhkKEWF1ZGlvX2R1cmF0aW9uX21zGAggASgNEhIKCnBlcnNvbmFfaWQYCSABKAkSDgoGZW5lcmd5GAogASgBEhQKDHNpZ25pZmljYW5jZRgLIAEoARItCgR0aWVyGAwgASgOMh8uY29tbWVudGFyeS52MS5JbnRlbGxpZ2VuY2VUaWVyEhAKCHByaW9yaXR5GA0gASgNEi4KCmNyZWF0ZWRfdHMYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjEKDXBsYXlfYWZ0ZXJfdHMYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIsUCChFHZW5lcmF0aW9uUmVxdWVzdBISCgpyZXF1ZXN0X2lkGAEgASgJEhEKCXN0cmVhbV9pZBgCIAEoCRIjCgVldmVudBgDIAEoCzIULmNvbW1lbnRhcnkudjEuRXZlbnQSJAoGd2luZG93GAQgAygLMhQuY29tbWVudGFyeS52MS5FdmVudBISCgpwZXJzb25hX2lkGAUgASgJEhAKCGxhbmd1YWdlGAYgASgJEi0KBHRpZXIYByABKA4yHy5jb21tZW50YXJ5LnYxLkludGVsbGlnZW5jZVRpZXISDgoGZW5lcmd5GAggASgBEhQKDHNpZ25pZmljYW5jZRgJIAEoARIQCghwcmlvcml0eRgKIAEoDRIxCg1wbGF5X2FmdGVyX3RzGAsgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCrCAQoQSW50ZWxsaWdlbmNlVGllchIhCh1JTlRFTExJR0VOQ0VfVElFUl9VTlNQRUNJRklFRBAAEh4KGklOVEVMTElHRU5DRV9USUVSX1RFTVBMQVRFEAESHgoaSU5URUxMSUdFTkNFX1RJRVJfTElHSFRfQUkQAhIrCidJTlRFTExJR0VOQ0VfVElFUl9BTkFMWVRJQ0FMX0hJU1RPUklDQUwQAxIeChpJTlRFTExJR0VOQ0VfVElFUl9GVUxMX0xMTRAEQswBChFjb20uY29tbWVudGFyeS52MUIJQmVhdFByb3RvUAFaV2dpdGh1Yi5jb20va3VuYWxrdXNod2FoYS9jb21tZW50YXJ5LXN0dWRpby9zcGluZS9pbnRlcm5hbC9wYi9jb21tZW50YXJ5L3YxO2NvbW1lbnRhcnl2MaICA0NYWKoCDUNvbW1lbnRhcnkuVjHKAg1Db21tZW50YXJ5XFYx4gIZQ29tbWVudGFyeVxWMVxHUEJNZXRhZGF0YeoCDkNvbW1lbnRhcnk6OlYxYgZwcm90bzM", [file_commentary_v1_event, file_google_protobuf_timestamp]);
 
 /**
  * Beat is a unit of commentary output (design §6): one utterance of text plus
@@ -136,6 +138,100 @@ export type Beat = Message<"commentary.v1.Beat"> & {
  */
 export const BeatSchema: GenMessage<Beat> = /*@__PURE__*/
   messageDesc(file_commentary_v1_beat, 0);
+
+/**
+ * GenerationRequest is what the pacer emits on `cs.beats` when an event earns a
+ * beat. It carries everything the generation service needs to produce text +
+ * audio without reaching back into the spine: the triggering event, the recent
+ * window (for context and dedup), and the persona/tier/energy decided by the
+ * significance scorer. The generation service replies with a rendered Beat on
+ * `cs.beats.rendered`.
+ *
+ * @generated from message commentary.v1.GenerationRequest
+ */
+export type GenerationRequest = Message<"commentary.v1.GenerationRequest"> & {
+  /**
+   * Stable id; becomes the resulting Beat's beat_id.
+   *
+   * @generated from field: string request_id = 1;
+   */
+  requestId: string;
+
+  /**
+   * @generated from field: string stream_id = 2;
+   */
+  streamId: string;
+
+  /**
+   * The event that triggered this beat.
+   *
+   * @generated from field: commentary.v1.Event event = 3;
+   */
+  event?: Event;
+
+  /**
+   * Recent events (most-recent-last) for narrative context and dedup.
+   *
+   * @generated from field: repeated commentary.v1.Event window = 4;
+   */
+  window: Event[];
+
+  /**
+   * Persona profile to apply.
+   *
+   * @generated from field: string persona_id = 5;
+   */
+  personaId: string;
+
+  /**
+   * Target output language (BCP-47), e.g. "en", "hi".
+   *
+   * @generated from field: string language = 6;
+   */
+  language: string;
+
+  /**
+   * Reasoning depth selected by significance.
+   *
+   * @generated from field: commentary.v1.IntelligenceTier tier = 7;
+   */
+  tier: IntelligenceTier;
+
+  /**
+   * Delivery energy in [0,1] → TTS emotion.
+   *
+   * @generated from field: double energy = 8;
+   */
+  energy: number;
+
+  /**
+   * Triggering event significance in [0,1].
+   *
+   * @generated from field: double significance = 9;
+   */
+  significance: number;
+
+  /**
+   * Preemption priority; higher wins.
+   *
+   * @generated from field: uint32 priority = 10;
+   */
+  priority: number;
+
+  /**
+   * Scheduling hint for the pacer/delivery.
+   *
+   * @generated from field: google.protobuf.Timestamp play_after_ts = 11;
+   */
+  playAfterTs?: Timestamp;
+};
+
+/**
+ * Describes the message commentary.v1.GenerationRequest.
+ * Use `create(GenerationRequestSchema)` to create a new message.
+ */
+export const GenerationRequestSchema: GenMessage<GenerationRequest> = /*@__PURE__*/
+  messageDesc(file_commentary_v1_beat, 1);
 
 /**
  * IntelligenceTier is how much reasoning/retrieval a beat earns (design §8.7).

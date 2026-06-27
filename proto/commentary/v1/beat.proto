@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package commentary.v1;
 
+import "commentary/v1/event.proto";
 import "google/protobuf/timestamp.proto";
 
 // IntelligenceTier is how much reasoning/retrieval a beat earns (design §8.7).
@@ -65,4 +66,44 @@ message Beat {
   // Earliest time the pacer wants this beat played (scheduling hint). Audio is
   // a synchronized follower of text; the SDK aligns captions to playback.
   google.protobuf.Timestamp play_after_ts = 15;
+}
+
+// GenerationRequest is what the pacer emits on `cs.beats` when an event earns a
+// beat. It carries everything the generation service needs to produce text +
+// audio without reaching back into the spine: the triggering event, the recent
+// window (for context and dedup), and the persona/tier/energy decided by the
+// significance scorer. The generation service replies with a rendered Beat on
+// `cs.beats.rendered`.
+message GenerationRequest {
+  // Stable id; becomes the resulting Beat's beat_id.
+  string request_id = 1;
+
+  string stream_id = 2;
+
+  // The event that triggered this beat.
+  Event event = 3;
+
+  // Recent events (most-recent-last) for narrative context and dedup.
+  repeated Event window = 4;
+
+  // Persona profile to apply.
+  string persona_id = 5;
+
+  // Target output language (BCP-47), e.g. "en", "hi".
+  string language = 6;
+
+  // Reasoning depth selected by significance.
+  IntelligenceTier tier = 7;
+
+  // Delivery energy in [0,1] → TTS emotion.
+  double energy = 8;
+
+  // Triggering event significance in [0,1].
+  double significance = 9;
+
+  // Preemption priority; higher wins.
+  uint32 priority = 10;
+
+  // Scheduling hint for the pacer/delivery.
+  google.protobuf.Timestamp play_after_ts = 11;
 }
