@@ -40,6 +40,20 @@ _PERSONAS = {
         tone="a passionate Hindi cricket commentator",
         energy_bias=0.1,
     ),
+    # "Massy" entertainer in English-Australian broadcast style: flamboyant,
+    # box-office, witty showman energy — clean English (great for Kokoro).
+    "massy-english": Persona(
+        id="massy-english",
+        language="en",
+        voice="bm_george",
+        tone=(
+            "a flamboyant, larger-than-life English–Australian cricket commentator "
+            "— pure box-office entertainment: theatrical, witty and booming, with "
+            "showman swagger and big punchy catchphrases, calling every moment like "
+            "the defining over of the Ashes in front of a roaring full house"
+        ),
+        energy_bias=0.22,
+    ),
     # "Massy" Indian cricket commentator: larger-than-life, theatrical, full of
     # crowd-roaring drama and street-smart swagger — packed-stadium energy.
     "massy-indian": Persona(

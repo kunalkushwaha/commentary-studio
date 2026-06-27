@@ -20,7 +20,7 @@ CREATE INDEX IF NOT EXISTS streams_api_key_idx ON streams (api_key);
 INSERT INTO streams (stream_id, tenant, domain, persona_id, language, api_key)
 SELECT * FROM (VALUES
     ('demo-rcb-mi',    'demo', 'cricket',  'excited-hi-anchor', 'hi', 'demo-key-1'),
-    ('ipl-final-demo', 'demo', 'cricket',  'excited-en-hype',   'en', 'demo-key-1'),
+    ('ipl-final-demo', 'demo', 'cricket',  'massy-english',     'en', 'demo-key-1'),
     ('ucl-final',      'demo', 'football', 'excited-en-hype',   'en', 'demo-key-2')
 ) AS v(stream_id, tenant, domain, persona_id, language, api_key)
 ON CONFLICT (stream_id) DO NOTHING;
