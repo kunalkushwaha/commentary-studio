@@ -107,7 +107,7 @@
         <span>${beat.audio_duration_ms || 0} ms</span>
       </div>`;
     el.querySelector(".text").textContent = beat.text;
-    const url = beat.audio_ref ? audioUrl(beat) : "";
+    const url = beat.audio_ref ? audioUrl(beat.audio_ref) : "";
     if (url) {
       el.style.cursor = "pointer";
       el.title = "click to (re)play this line";
