@@ -97,8 +97,15 @@
         <span>${beat.audio_duration_ms || 0} ms</span>
       </div>`;
     el.querySelector(".text").textContent = beat.text;
+    const url = beat.audio_ref ? audioUrl(beat) : "";
+    if (url) {
+      el.style.cursor = "pointer";
+      el.title = "click to (re)play this line";
+      // Direct click = always allowed, even if autoplay is blocked.
+      el.addEventListener("click", () => { player.src = url; player.play().catch(() => {}); });
+    }
     $("feed").appendChild(el);
-    if (beat.audio_ref) enqueue(audioUrl(beat), beat.priority || 0);
+    if (url) enqueue(url, beat.priority || 0);
   }
 
   function connect() {
