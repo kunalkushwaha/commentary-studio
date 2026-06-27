@@ -35,6 +35,25 @@ generation:
   ttsBackend: tone          # tone | kokoro
   enrich: true              # historical/knowledge enrichment
 
+# --- Autoscaling (KEDA, scale on Kafka consumer lag) ----------------------
+# Per-partition keying by stream_id means each match is processed in order while
+# many matches run in parallel; KEDA scales consumers up to the partition count
+# as lag grows. Requires KEDA installed in the cluster.
+autoscaling:
+  enabled: false
+  kafka:
+    bootstrapServers: "redpanda:9092"
+  generation:
+    minReplicas: 1
+    maxReplicas: 10
+    lagThreshold: "20"
+    consumerGroup: "generation"
+  pace:
+    minReplicas: 1
+    maxReplicas: 6
+    lagThreshold: "50"
+    consumerGroup: "spine-pacer"
+
 resources:
   spine:
     requests: { cpu: 100m, memory: 128Mi }

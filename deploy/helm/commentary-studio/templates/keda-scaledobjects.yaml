@@ -1,0 +1,42 @@
+{{- if .Values.autoscaling.enabled -}}
+# KEDA scales the stateless consumers on Kafka lag (tech-stack §"Containerization
+# & deployment"). Ordering per match is preserved because messages are keyed by
+# stream_id; adding consumers just spreads partitions across more pods.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "cs.fullname" . }}-generation
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "cs.fullname" . }}-generation
+  minReplicaCount: {{ .Values.autoscaling.generation.minReplicas }}
+  maxReplicaCount: {{ .Values.autoscaling.generation.maxReplicas }}
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ .Values.autoscaling.kafka.bootstrapServers | quote }}
+        consumerGroup: {{ .Values.autoscaling.generation.consumerGroup | quote }}
+        topic: {{ .Values.config.topics.beats | quote }}
+        lagThreshold: {{ .Values.autoscaling.generation.lagThreshold | quote }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: {{ include "cs.fullname" . }}-pace
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: {{ include "cs.fullname" . }}-pace
+  minReplicaCount: {{ .Values.autoscaling.pace.minReplicas }}
+  maxReplicaCount: {{ .Values.autoscaling.pace.maxReplicas }}
+  triggers:
+    - type: kafka
+      metadata:
+        bootstrapServers: {{ .Values.autoscaling.kafka.bootstrapServers | quote }}
+        consumerGroup: {{ .Values.autoscaling.pace.consumerGroup | quote }}
+        topic: {{ .Values.config.topics.events | quote }}
+        lagThreshold: {{ .Values.autoscaling.pace.lagThreshold | quote }}
+{{- end -}}
