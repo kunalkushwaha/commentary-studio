@@ -1,14 +1,30 @@
 // Package pacer is the commentary planner/pacer (design doc §8.5): it decides
-// what to say, when, and how much. Phase 0 implements the core decision — does
-// this event earn a beat, and with what energy/tier — and emits a
-// GenerationRequest. Priority preemption, barge-in, and lull filler are P1-PACER.
+// what to say, when, and how much. Plan() makes the per-event decision (does
+// this earn a beat, with what energy/tier); Scheduler enforces real-time pacing
+// and preemption so beats don't talk over the live action.
 package pacer
 
 import (
+	"time"
+
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/significance"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
+
+// EstimateDuration estimates how long a beat will occupy the channel from its
+// significance: marquee moments earn a longer, richer beat (this is also the
+// per-event latency-budget dial from design §9). base is the floor; maxExtra is
+// the additional time a significance-1.0 beat gets.
+func EstimateDuration(significance float64, base, maxExtra time.Duration) time.Duration {
+	if significance < 0 {
+		significance = 0
+	}
+	if significance > 1 {
+		significance = 1
+	}
+	return base + time.Duration(float64(maxExtra)*significance)
+}
 
 // Options configures planning decisions (all overridable per deployment).
 type Options struct {

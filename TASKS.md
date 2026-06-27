@@ -96,11 +96,10 @@ Recommended order to break ground:
 - [~] `P1-FEED-1` **Transport built (provider-agnostic):** `spine ingest-serve` live push endpoint — `POST /ingest/{domain}` accepts a single object / JSON array / NDJSON → maps + validates + dedups → `cs.events`. Validated e2e (single + batch). *Parked: choosing the specific v1 provider (open decision #2); websocket + provider-polling transports are follow-ons.*
 - [x] `P1-FEED-2` Duplicate suppression under real timing: per-domain Ingestor persists dedup state across requests (validated — a re-POSTed ball is suppressed). Late-arrival/gap reconciliation beyond idempotent dedup is a follow-on.
 
-### P1-PACER — Real-time conducting
-- [ ] `P1-PACER-1` Pacing: respect real-time cadence, leave natural gaps, don't talk over the next event.
-- [ ] `P1-PACER-2` Priority preemption / barge-in: a high-significance event interrupts in-progress filler. (design §8.5, risk §13)
-- [ ] `P1-PACER-3` Variety/dedup: pull recent beats from memory to avoid repeated phrasing/facts.
-- [ ] `P1-PACER-4` Filler vs. event beats: generate color commentary during lulls.
+- [x] `P1-PACER-1` Pacing (`internal/pacer/scheduler.go`): per-stream channel model with estimated beat durations + min-gap; a beat is dropped when the channel is busy with an equal/higher beat (don't talk over the live action). Beat duration scales with significance (marquee = longer; the §9 latency dial). Unit-tested.
+- [x] `P1-PACER-2` Priority preemption / barge-in: a beat exceeding the on-air beat by the preempt margin interrupts it. Unit-tested + **validated e2e** (burst over: single→preempt-four→preempt-wicket, then 3 drops). All thresholds config-driven.
+- [x] `P1-PACER-3` Variety/dedup: handled by the generation style filter's per-stream phrasing dedup (`generation/filter.py`); the recent window is also carried to the prompt builder for narrative variety.
+- [ ] `P1-PACER-4` Filler vs. event beats: generate color commentary during lulls. *(Deferred — needs a timer-driven filler generator; the pacing/preemption machinery it builds on is now in place.)*
 
 ### P1-SIG — Significance scoring
 - [ ] `P1-SIG-1` Contextual modifiers (e.g. a wicket at 9-down chasing 3 is enormous), not just static event weights.
@@ -171,6 +170,8 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P1-PACER-1/2/3 · Real-time pacing scheduler: per-stream channel model, significance-scaled beat durations, min-gap, priority preemption/barge-in. 6 scheduler unit tests + e2e burst (emitted=3, preempted=2, dropped=3). Dedup via generation filter. Filler (P1-PACER-4) deferred.
+- 2026-06-27 · P1-FEED-1/2 · Provider-agnostic live push endpoint (spine ingest-serve): POST object/array/NDJSON → cs.events with cross-request dedup. Validated e2e.
 - 2026-06-27 · P0-EXIT-1..2 · **Phase 0 complete.** scripts/demo.sh + make demo replay a match end-to-end at live cadence → grounded text + audio; audio HTTP-fetchable for the browser demo. Exit gate met.
 - 2026-06-27 · P0-CLIENT-1..3 · TypeScript SDK client (SSE + audio-ref mapping) + self-contained browser demo page (live energy-colored feed, sequential audio playback). tsc build green, mapping logic checked.
 - 2026-06-27 · fix(P0-GEN-3) · Grounding filter false-positive: the over number and chase target are grounded facts but weren't in allowed_numbers, so the filter rejected legitimate claude output (e.g. "182/5 after 19.4"). Added them; verified live with claude_cli (now ACCEPTs). 17 pytest green.

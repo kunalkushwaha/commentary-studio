@@ -8,6 +8,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Config is the full spine configuration.
@@ -29,6 +30,12 @@ type Config struct {
 	SignificanceFloor float64 // events scoring below this earn no beat
 	DefaultPersonaID  string
 	DefaultLanguage   string
+
+	// Real-time pacing (the pacer scheduler)
+	PacerMinGap        time.Duration // silence left after a beat
+	PacerPreemptMargin int           // priority gap required to barge in
+	BeatBaseDuration   time.Duration // estimated floor duration of a beat
+	BeatMaxExtra       time.Duration // extra duration a max-significance beat earns
 }
 
 // Load reads config from the environment, applying defaults.
@@ -44,7 +51,20 @@ func Load() Config {
 		SignificanceFloor:  envFloat("CS_SIGNIFICANCE_FLOOR", 0.15),
 		DefaultPersonaID:   env("CS_DEFAULT_PERSONA", "neutral-en-anchor"),
 		DefaultLanguage:    env("CS_DEFAULT_LANGUAGE", "en"),
+		PacerMinGap:        envDur("CS_PACER_MIN_GAP", 800*time.Millisecond),
+		PacerPreemptMargin: envInt("CS_PACER_PREEMPT_MARGIN", 25),
+		BeatBaseDuration:   envDur("CS_BEAT_BASE_DURATION", 2500*time.Millisecond),
+		BeatMaxExtra:       envDur("CS_BEAT_MAX_EXTRA", 4*time.Second),
 	}
+}
+
+func envDur(key string, def time.Duration) time.Duration {
+	if v, ok := os.LookupEnv(key); ok {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+	}
+	return def
 }
 
 func env(key, def string) string {

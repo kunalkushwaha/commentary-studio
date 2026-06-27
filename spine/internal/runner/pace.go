@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"log"
+	"time"
 
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/busio"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/config"
@@ -48,11 +49,12 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 		Language:          cfg.DefaultLanguage,
 		Phase0SingleTier:  true,
 	})
+	sched := pacer.NewScheduler(cfg.PacerMinGap, uint32(cfg.PacerPreemptMargin))
 
-	log.Printf("pace: consuming %s -> %s (floor=%.2f persona=%s)",
-		cfg.TopicEvents, cfg.TopicBeats, cfg.SignificanceFloor, cfg.DefaultPersonaID)
+	log.Printf("pace: consuming %s -> %s (floor=%.2f gap=%s preemptMargin=%d)",
+		cfg.TopicEvents, cfg.TopicBeats, cfg.SignificanceFloor, cfg.PacerMinGap, cfg.PacerPreemptMargin)
 
-	var beats, skipped int
+	var beats, belowFloor, dropped, preempted int
 	err = cons.Poll(ctx, func(rec busio.Record) error {
 		ev := &commentaryv1.Event{}
 		if err := proto.Unmarshal(rec.Value, ev); err != nil {
@@ -67,9 +69,23 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 
 		req, ok := p.Plan(ev, snap.State, snap.Window)
 		if !ok {
-			skipped++
+			belowFloor++
 			return nil
 		}
+
+		// Real-time pacing: decide whether this beat speaks now, barges in, or
+		// is dropped so we don't talk over the live action (design §8.5).
+		estDur := pacer.EstimateDuration(req.Significance, cfg.BeatBaseDuration, cfg.BeatMaxExtra)
+		switch sched.Submit(req.StreamId, req.Priority, estDur, time.Now()) {
+		case pacer.Drop:
+			dropped++
+			log.Printf("pace: drop %s (sig=%.2f) — channel busy with a higher beat", req.RequestId, req.Significance)
+			return nil
+		case pacer.Preempt:
+			preempted++
+			log.Printf("pace: PREEMPT for %s (sig=%.2f, %s)", req.RequestId, req.Significance, eventLabel(ev))
+		}
+
 		if err := prod.Publish(ctx, cfg.TopicBeats, req.StreamId, req); err != nil {
 			return err
 		}
@@ -78,7 +94,8 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 			req.RequestId, req.Tier, req.Significance, eventLabel(ev))
 		return nil
 	})
-	log.Printf("pace stopped: beats=%d skipped=%d", beats, skipped)
+	log.Printf("pace stopped: emitted=%d preempted=%d dropped=%d belowFloor=%d",
+		beats, preempted, dropped, belowFloor)
 	return err
 }
 
