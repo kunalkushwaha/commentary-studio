@@ -5,6 +5,7 @@ import logging
 from .base import LLMProvider
 from .claude_api import ClaudeAPILLM
 from .claude_cli import ClaudeCLILLM
+from .gemini import GeminiLLM
 from .template import TemplateLLM
 
 log = logging.getLogger(__name__)
@@ -22,6 +23,8 @@ def build_llm(backend: str, *, cli_path: str = "claude", model: str = "") -> LLM
         return ClaudeCLILLM(cli_path, model)
     if backend == "claude_api":
         return ClaudeAPILLM.build(model)
+    if backend == "gemini":
+        return GeminiLLM.build(model)
     if backend == "auto":
         if ClaudeAPILLM.available():
             log.info("llm: using claude_api backend")
