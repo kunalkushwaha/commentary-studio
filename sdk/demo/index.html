@@ -24,6 +24,7 @@
   <h1>🏏 Commentary Studio</h1>
   <input id="stream" value="ipl-final-demo" size="16" aria-label="stream id" />
   <button id="go">Connect</button>
+  <button id="play" class="off" title="Play all received commentary in order">▶ Play feed</button>
   <button id="test" class="off" title="Play a sample clip to check your audio">🔊 Test sound</button>
   <label class="toggle"><input type="checkbox" id="audio" checked /> play audio</label>
   <span id="status">idle</span>
@@ -39,6 +40,7 @@
   const energyColor = (e) => `hsl(${(1 - e) * 210}, 80%, 55%)`; // blue (calm) → red (hot)
 
   let es = null;
+  const feedUrls = [];       // every beat url received, in order (for ▶ Play feed)
   const queue = [];          // pending {url, priority}
   let curPriority = -1;
   let playing = false;
@@ -113,7 +115,23 @@
       el.addEventListener("click", () => { player.src = url; player.play().catch(() => {}); });
     }
     $("feed").appendChild(el);
-    if (url) enqueue(url, beat.priority || 0);
+    if (url) { feedUrls.push(url); enqueue(url, beat.priority || 0); }
+  }
+
+  // Bulletproof: play every received beat in order, driven by a direct click
+  // (a user gesture — always allowed, in Chrome and Safari alike).
+  function playFeed() {
+    if (!feedUrls.length) { $("status").textContent = "no commentary yet — click Connect first"; return; }
+    queue.length = 0; playing = false; curPriority = -1;
+    let i = 0;
+    const step = () => {
+      if (i >= feedUrls.length) { player.removeEventListener("ended", step); $("status").textContent = "feed finished"; return; }
+      player.src = feedUrls[i++];
+      player.play().catch((e) => { $("status").textContent = "⚠ " + (e.name || e); });
+    };
+    player.addEventListener("ended", step);
+    $("status").textContent = "playing feed (" + feedUrls.length + " lines)…";
+    step();
   }
 
   function connect() {
@@ -129,6 +147,7 @@
   }
 
   $("go").addEventListener("click", connect);
+  $("play").addEventListener("click", playFeed);
 
   // Sound check — independent of the pipeline. Plays a WebAudio tone AND a
   // spoken line so you can confirm your browser/speakers make sound.
