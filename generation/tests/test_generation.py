@@ -82,6 +82,23 @@ def test_filter_rejects_hallucinated_stat():
     assert not ok and reason.startswith("hallucinated_number")
 
 
+def test_filter_accepts_over_and_target_numbers():
+    # A rich, LLM-style line citing the over (19) and target (186) — all grounded.
+    ev = make_event(runs=6, score=182, wickets=5, over=19.4, req=4)
+    # add a target to the event's state_delta
+    ev.state_delta.update({"target": 186})
+    facts = prompt.extract_facts(ev)
+    line = "SIX! Kohli launches Bumrah — 182 for 5 after 19.4, chasing 186 with just 4 needed."
+    ok, reason = Filter().check("m1", line, facts)
+    assert ok, f"legit over/target numbers should pass, got {reason}"
+
+
+def test_filter_still_rejects_invented_stat():
+    facts = prompt.extract_facts(make_event(runs=6, score=182, wickets=5, over=19.4, req=4))
+    ok, reason = Filter().check("m1", "His 73rd six of a record-breaking season!", facts)
+    assert not ok and reason.startswith("hallucinated_number")
+
+
 def test_filter_rejects_duplicate():
     f = Filter()
     facts = prompt.extract_facts(make_event(runs=4))

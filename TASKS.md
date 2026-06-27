@@ -171,6 +171,8 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · fix(P0-GEN-3) · Grounding filter false-positive: the over number and chase target are grounded facts but weren't in allowed_numbers, so the filter rejected legitimate claude output (e.g. "182/5 after 19.4"). Added them; verified live with claude_cli (now ACCEPTs). 17 pytest green.
+- 2026-06-27 · validate · claude CLI installed (2.1.195); claude_cli LLM backend validated end-to-end through render() (~5-10s/beat, confirms API-streaming is the prod path).
 - 2026-06-27 · P0-GEN-5 · Generation service complete: MinIO storage + consume cs.beats → render → publish cs.beats.rendered. Fixed Go producer compression to gzip for cross-language reads. render() unit-tested (15 pytest green). Full chain runs.
 - 2026-06-27 · P0-GEN-4 · TTS abstraction: KokoroTTS (optional) + ToneTTS (zero-dep WAV) + auto factory. 12 pytest green, ruff clean, WAV validated with ffprobe.
 - 2026-06-27 · P0-GEN-1..3 · Python generation: prompt+persona builder (grounded facts), LLM abstraction (template + claude_cli + auto factory), style/safety/dedup filter with hallucinated-number guard. 8 pytest green, ruff clean. Fixed pb import-path shim.

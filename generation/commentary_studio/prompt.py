@@ -61,10 +61,14 @@ def extract_facts(ev: event_pb2.Event) -> Facts:
     if "runs_required" in ev.state_delta.fields:
         req = int(_num(ev.state_delta, "runs_required"))
 
-    # Numbers the beat is allowed to mention (guards hallucinated stats).
-    allowed = {runs, extras, score, wickets}
+    # Numbers the beat is allowed to mention (guards hallucinated stats). These
+    # are every figure grounded in the event/state — including the over number
+    # and the chase target — so the filter doesn't reject legitimate facts.
+    allowed = {runs, extras, score, wickets, int(over_val)}
     if req is not None:
         allowed.add(req)
+    if "target" in ev.state_delta.fields:
+        allowed.add(int(_num(ev.state_delta, "target")))
     allowed.discard(0)  # 0 is ambient; don't over-constrain
 
     return Facts(
