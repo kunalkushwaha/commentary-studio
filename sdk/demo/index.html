@@ -116,12 +116,27 @@
     }
     $("feed").appendChild(el);
     if (url) { feedUrls.push(url); enqueue(url, beat.priority || 0); }
+    $("status").textContent = "received " + feedUrls.length + " line(s) — ▶ Play feed to hear";
   }
 
   // Bulletproof: play every received beat in order, driven by a direct click
   // (a user gesture — always allowed, in Chrome and Safari alike).
   function playFeed() {
-    if (!feedUrls.length) { $("status").textContent = "no commentary yet — click Connect first"; return; }
+    // Auto-connect if needed, then wait briefly for the backlog to arrive.
+    if (!es) { connect(); }
+    if (!feedUrls.length) {
+      $("status").textContent = "connecting… waiting for commentary";
+      let tries = 0;
+      const wait = setInterval(() => {
+        if (feedUrls.length) { clearInterval(wait); startPlay(); }
+        else if (++tries > 20) { clearInterval(wait); $("status").textContent = "no beats received — is the pipeline pushing? (curl works)"; }
+      }, 250);
+      return;
+    }
+    startPlay();
+  }
+
+  function startPlay() {
     queue.length = 0; playing = false; curPriority = -1;
     let i = 0;
     const step = () => {
