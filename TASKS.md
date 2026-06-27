@@ -139,7 +139,7 @@ Recommended order to break ground:
 - [ ] `P3-2` LLM production backend: swap `claude -p` subprocess for streaming **Claude Messages API** (same prompts); add **Gemini** as a second routed backend. (tech-stack: LLM stages)
 - [ ] `P3-3` SDK/widget: package the TS client (subscription, playback, caption sync, reconnection); plan mobile.
 - [ ] `P3-4` Self-host package: single Helm chart bringing up the whole system on any conformant k8s, provider abstractions pointed at open-source LLM/TTS. No Cloud-Run-only dependencies.
-- [ ] `P3-5` Adapter SDK + docs: make authoring a new schema mapping trivial (declarative CUE/JSON-Schema + optional WASM hooks). This is a make-or-break DX surface. (risk §13)
+- [~] `P3-5` Adapter authoring **guide written** (`docs/adapters.md`): the 3 touch-points (Go `Adapter`, significance weights, generation facts/template), rules (deterministic event_id, stream_id keying, open payload), a worked tennis example, and testing. Accurate against the cricket+football adapters. *Remaining: the declarative CUE/JSON-Schema + WASM-hook SDK so non-Go integrators author mappings without recompiling.*
 - [ ] `P3-6` GKE deployment path: Managed Kafka, GPU node pools, Cloud Run edge for stateless services.
 
 ## Phase 4 — Scale & polish

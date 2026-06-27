@@ -16,6 +16,8 @@ commentary** in any language and persona.
 | [`Commentary-Studio-Architecture.mermaid`](Commentary-Studio-Architecture.mermaid) | Pipeline flowchart. |
 | [`TASKS.md`](TASKS.md) | Phase-wise build task log + changelog. |
 | [`CLAUDE.md`](CLAUDE.md) | Orientation for Claude Code instances. |
+| [`docs/adapters.md`](docs/adapters.md) | How to author a new domain adapter. |
+| [`docs/topics.md`](docs/topics.md) | Kafka topics & keying. |
 
 ## Repository layout
 
