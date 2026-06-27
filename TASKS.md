@@ -146,7 +146,7 @@ Recommended order to break ground:
 
 - [x] `P4-1` Concurrency/throughput: per-partition `stream_id` keying already lets many matches process in parallel while each stays ordered. KEDA `ScaledObject`s (Helm, `autoscaling.enabled`) scale generation on `cs.beats` lag and pace on `cs.events` lag up to the partition count. **Validated** by rendering the chart with autoscaling on. (HPA on SSE connections for delivery is a follow-on.)
 - [x] `P4-2` Observability (`internal/metrics`): Prometheus instrumentation across the spine — counters (events ingested by domain, beats emitted by tier, dropped, preempted, delivered) + histograms (significance distribution, **per-beat delivery age** to defend the 2–8 s budget). `/metrics` on delivery + ingest-serve; standalone metrics server for pace; Helm pace pod has scrape annotations + port. **Validated** by scraping real counters. (OTel distributed tracing + Grafana dashboards are the next layer.)
-- [~] `P4-3` Cost controls — 2 of the 3 levers in place: **tier routing** (the Template tier skips the LLM entirely for low-significance beats; significance picks the tier) and **autoscaling** (KEDA, scale-to-floor when idle). *Remaining: audio caching (key by text+voice+lang → reuse object-store audio for repeated lines).*
+- [x] `P4-3` Cost controls — all 3 levers: **tier routing** (Template tier skips the LLM for low-significance beats), **autoscaling** (KEDA scale-to-floor), and **audio caching** (`ObjectStore.cached_audio` — content-addressed by text+voice+language; repeated lines reuse stored audio, skipping TTS). **Validated** against real MinIO: identical line → one object, one synth, duration carried via metadata.
 - [ ] `P4-4` (Optional) Human-in-the-loop editing tooling.
 - [ ] `P4-5` (Optional) Visual/caption overlays.
 
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P4-3 (audio cache) · Content-addressed audio caching (ObjectStore.cached_audio by text+voice+lang) skips TTS for repeated lines. Validated against real MinIO (one object, one synth). All 3 cost levers now done.
 - 2026-06-27 · P4-1/P4-3 · Concurrency: KEDA ScaledObjects scale pace/generation on Kafka lag (stream_id partitioning keeps order); cost levers tier-routing + autoscaling in place (audio caching remains). Chart renders with autoscaling on.
 - 2026-06-27 · P4-2 · Observability: Prometheus metrics across the spine (events/beats counters, significance + per-beat delivery-age histograms), /metrics on delivery+ingest-serve, standalone for pace, Helm scrape annotations. Validated by scraping real counters.
 - 2026-06-27 · P3-3 · SDK packaged as a publishable npm module (exports map, types, README); npm pack produces a clean tarball.

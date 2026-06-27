@@ -6,6 +6,7 @@ an s3:// URI carried in the Beat.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import logging
 
@@ -36,6 +37,27 @@ class ObjectStore:
             content_type=f"audio/{audio.fmt}",
         )
         return f"s3://{self._bucket}/{key}"
+
+    def cached_audio(self, text: str, voice: str, language: str, synth) -> tuple[str, int, str]:
+        """Content-addressed audio: identical (text, voice, language) reuses the
+        stored object instead of re-synthesizing (a cost lever — commentary
+        repeats lines like "Dot ball"). Returns (ref, duration_ms, fmt).
+        `synth` is called only on a cache miss."""
+        digest = hashlib.sha1(f"{language}|{voice}|{text}".encode()).hexdigest()
+        key = f"cache/{digest}.wav"
+        try:
+            st = self._client.stat_object(self._bucket, key)
+            meta = st.metadata or {}
+            dur = int(meta.get("x-amz-meta-duration-ms") or meta.get("duration-ms") or 0)
+            return f"s3://{self._bucket}/{key}", dur, "wav"
+        except Exception:  # noqa: BLE001  (treat any stat miss as "not cached")
+            audio = synth()
+            self._client.put_object(
+                self._bucket, key, io.BytesIO(audio.data), length=len(audio.data),
+                content_type=f"audio/{audio.fmt}",
+                metadata={"duration-ms": str(audio.duration_ms)},
+            )
+            return f"s3://{self._bucket}/{key}", audio.duration_ms, audio.fmt
 
 
 def _safe(s: str) -> str:

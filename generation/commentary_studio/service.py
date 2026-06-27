@@ -65,8 +65,7 @@ class GenerationService:
         self.filt.remember(req.stream_id, text)
 
         emotion = _clamp01(req.energy + persona.energy_bias)
-        audio = self.tts.synthesize(text, persona.voice, emotion)
-        audio_ref = self.store.put_audio(req.stream_id, req.request_id, audio)
+        audio_ref, audio_duration_ms, audio_fmt = self._voice(req, text, persona.voice, emotion)
 
         now = Timestamp()
         now.GetCurrentTime()
@@ -77,8 +76,8 @@ class GenerationService:
             text=text,
             language=req.language,
             audio_ref=audio_ref,
-            audio_format=audio.fmt,
-            audio_duration_ms=audio.duration_ms,
+            audio_format=audio_fmt,
+            audio_duration_ms=audio_duration_ms,
             persona_id=req.persona_id,
             energy=emotion,
             significance=req.significance,
@@ -87,6 +86,15 @@ class GenerationService:
             created_ts=now,
             play_after_ts=req.play_after_ts,
         )
+
+    def _voice(self, req, text, voice, emotion) -> tuple[str, int, str]:
+        """Synthesize (or reuse cached) audio. Returns (ref, duration_ms, fmt)."""
+        synth = lambda: self.tts.synthesize(text, voice, emotion)  # noqa: E731
+        cache = getattr(self.store, "cached_audio", None)
+        if cache:
+            return cache(text, voice, req.language, synth)
+        audio = synth()
+        return self.store.put_audio(req.stream_id, req.request_id, audio), audio.duration_ms, audio.fmt
 
     def _enrich(self, req: beat_pb2.GenerationRequest):
         """Retrieve grounded historical facts about this moment's actors."""
