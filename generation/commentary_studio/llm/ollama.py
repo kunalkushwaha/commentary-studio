@@ -21,9 +21,10 @@ class OllamaLLM:
 
     name = "ollama"
 
-    def __init__(self, model: str, host: str = "http://localhost:11434", post=None):
+    def __init__(self, model: str, host: str = "http://localhost:11434", post=None, timeout: float = 120.0):
         self.model = model
         self.host = host.rstrip("/")
+        self._timeout = timeout
         self._post = post or self._http_post  # injectable for tests
 
     @staticmethod
@@ -40,6 +41,9 @@ class OllamaLLM:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
+            # keep_alive holds the model in memory between beats so only the first
+            # call pays the cold-load cost (a real-time pacing concern).
+            "keep_alive": "10m",
             "options": {"num_predict": opts.max_tokens, "temperature": 0.8},
         }
         try:
@@ -50,10 +54,9 @@ class OllamaLLM:
             log.warning("ollama failed (%s); using fallback line", e)
             return opts.fallback.strip()
 
-    @staticmethod
-    def _http_post(url: str, body: dict) -> dict:
+    def _http_post(self, url: str, body: dict) -> dict:
         req = urllib.request.Request(
             url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"}
         )
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with urllib.request.urlopen(req, timeout=self._timeout) as r:
             return json.loads(r.read())
