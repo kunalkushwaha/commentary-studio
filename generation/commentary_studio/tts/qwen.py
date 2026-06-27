@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import contextlib
 import io
 import logging
+import os
 import wave
 
 from .base import Audio
@@ -57,7 +59,13 @@ class Qwen3TTS:
     @classmethod
     def build(cls, model_id: str = DEFAULT_MODEL) -> "Qwen3TTS":
         import torch
-        from qwen_tts import Qwen3TTSModel
+
+        # qwen-tts pulls in the `sox` package, which prints a noisy "SoX could
+        # not be found!" probe at import (the sox CLI is optional and unused for
+        # synthesis). Silence that one-time import noise at the OS-fd level so
+        # real errors from from_pretrained still surface.
+        with _quiet_fd():
+            from qwen_tts import Qwen3TTSModel
 
         if torch.cuda.is_available():
             device, dtype = "cuda:0", torch.bfloat16
@@ -88,6 +96,25 @@ class Qwen3TTS:
                 text=text, language=self.language, speaker=speaker
             )
         return _to_audio(wavs, sr)
+
+
+@contextlib.contextmanager
+def _quiet_fd():
+    """Temporarily redirect stdout+stderr at the OS-fd level to /dev/null, so
+    both Python prints and subprocess output (e.g. `sox: command not found`)
+    during a noisy import are suppressed. Errors raised as exceptions still
+    propagate."""
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    saved = [os.dup(1), os.dup(2)]
+    try:
+        os.dup2(devnull, 1)
+        os.dup2(devnull, 2)
+        yield
+    finally:
+        os.dup2(saved[0], 1)
+        os.dup2(saved[1], 2)
+        for fd in (devnull, *saved):
+            os.close(fd)
 
 
 def _to_audio(wavs, sr: int) -> Audio:
