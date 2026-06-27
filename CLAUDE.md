@@ -4,7 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-**Phase 0 (Spine) — COMPLETE.** The full event→commentary pipeline runs end-to-end on a laptop: `make up` (Redpanda, Redis, Postgres+pgvector, MinIO) then `make demo` replays a cricket over and streams live grounded text + per-beat audio. Next is Phase 1 (live feed, pacer preemption, Broadcast latency) — but note its blocking open decision (the first live feed). Track status in `TASKS.md`.
+**Phases 0–4 substantially built and validated** (see `TASKS.md` for the per-task log). The engine is multi-domain (cricket + football), multi-tenant (per-stream registry + API-key auth), tiered (4 intelligence tiers), enriched (pgvector knowledge store), multilingual, observable (Prometheus), containerized (Dockerfiles + Helm), and cost-aware (tier routing + autoscaling + audio caching). LLM backends: template / `claude -p` / Claude API / Gemini. TTS: tone fallback / Kokoro.
+
+**What's left is gated, not unbuilt:** streaming-TTS audio cut + CosyVoice2 + voice cloning need a **GPU**; GKE needs **cloud**; and the v1 live-demo **feed provider** + "convincing" quality bar are **product decisions** (open decisions in `TASKS.md`). `make up` + `make demo` runs the whole pipeline on a laptop.
 
 Working chain: `spine ingest → cs.events → spine pace (state+significance+pacer) → cs.beats → generation (prompt→LLM→filter→TTS→MinIO) → cs.beats.rendered → spine deliver (SSE) → SDK/browser demo`.
 
