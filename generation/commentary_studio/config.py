@@ -31,8 +31,9 @@ class Config:
     ollama_host: str = _env("CS_OLLAMA_HOST", "http://localhost:11434")
 
     # Commentary length. 0 = classic one-liner; >0 requests richer multi-sentence
-    # commentary of ~N words (scaled up for marquee tiers). filter_max_chars must
-    # leave room (~6 chars/word) or long beats get rejected as too_long.
+    # commentary of ~N words (scaled up for marquee tiers). The filter's length
+    # cap auto-scales with this word budget, so filter_max_chars is just the
+    # one-liner floor — no need to bump them in lockstep.
     beat_target_words: int = int(_env("CS_BEAT_TARGET_WORDS", "0"))
     filter_max_chars: int = int(_env("CS_FILTER_MAX_CHARS", "240"))
 

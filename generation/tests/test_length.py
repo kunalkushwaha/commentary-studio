@@ -47,12 +47,13 @@ class WordyLLM:
                 "is roaring towards a breathless finish under the lights.")
 
 
-def test_long_commentary_passes_with_raised_cap():
-    # Default 240-char cap would reject this; the configurable cap admits it.
-    svc = GenerationService(WordyLLM(), ToneTTS(), Filter(max_chars=600),
-                            _NoStore(), target_words=60)
+def test_long_commentary_admitted_by_word_scaled_cap():
+    # target_words is set, so the filter's length cap scales with the requested
+    # word budget — the richer multi-sentence call survives instead of being
+    # guillotined back to the one-liner. A plain default Filter, no manual cap.
+    svc = GenerationService(WordyLLM(), ToneTTS(), Filter(), _NoStore(), target_words=60)
     beat = svc.render(_req())
-    assert len(beat.text) > 240          # genuinely longer than the old limit
+    assert len(beat.text) > 240          # genuinely longer than the old one-liner limit
     assert "six" in beat.text.lower()    # the model's words, not the template fallback
 
 

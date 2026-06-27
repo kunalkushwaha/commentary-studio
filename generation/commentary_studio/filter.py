@@ -37,7 +37,9 @@ class Filter:
         text = text.strip()
         if not text:
             return False, "empty"
-        cap = max_chars if max_chars > 0 else self._max_chars
+        # The configured cap is a floor; the per-beat word budget raises it when
+        # richer commentary was requested, so the two knobs never fight.
+        cap = max(max_chars, self._max_chars)
         if len(text) > cap:
             return False, "too_long"
 
