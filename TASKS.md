@@ -79,8 +79,8 @@ Recommended order to break ground:
 - [ ] `P0-CLIENT-3` Minimal UI to pick a stream and watch the replay.
 
 ### P0-REPLAY — Replay harness
-- [ ] `P0-REPLAY-1` Source a recorded cricket match data file (ball-by-ball). Note provenance/license in `/data`.
-- [ ] `P0-REPLAY-2` Replay driver that emits events at controllable real-time-like cadence (1x / faster) into ingestion.
+- [x] `P0-REPLAY-1` Two hand-authored ball-by-ball sample files in `data/samples/` (boundaries, wickets, tight chase) with provenance noted in `data/samples/README.md`. (Real recorded/licensed feeds stay out of git; integrators bring their own.)
+- [x] `P0-REPLAY-2` `spine ingest --delay <dur>` replays records at a live-like cadence (e.g. one ball every 4s); ctx-cancellable. Tested.
 
 ### P0-EXIT — Integration
 - [ ] `P0-EXIT-1` End-to-end run in docker-compose: replay file → text + audio in the demo client, on a laptop with no GPU.

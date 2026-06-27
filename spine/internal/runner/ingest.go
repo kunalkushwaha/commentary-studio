@@ -21,6 +21,7 @@ func Ingest(ctx context.Context, cfg config.Config, args []string) error {
 	fs := flag.NewFlagSet("ingest", flag.ContinueOnError)
 	file := fs.String("file", "", "JSONL file of raw records (default: stdin)")
 	domain := fs.String("domain", "cricket", "domain adapter to use")
+	delay := fs.Duration("delay", 0, "delay between records to mimic live cadence, e.g. 2s")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -48,7 +49,8 @@ func Ingest(ctx context.Context, cfg config.Config, args []string) error {
 	defer prod.Close()
 
 	ing := ingest.New(ad, prod, cfg.TopicEvents)
-	log.Printf("ingest: domain=%s topic=%s source=%s", *domain, cfg.TopicEvents, srcName(*file))
+	ing.Delay = *delay
+	log.Printf("ingest: domain=%s topic=%s source=%s delay=%s", *domain, cfg.TopicEvents, srcName(*file), *delay)
 
 	err = ing.ProcessJSONL(ctx, in, func(line int, err error) {
 		log.Printf("ingest: line %d: %v", line, err)

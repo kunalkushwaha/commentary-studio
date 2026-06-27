@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"sync"
+	"time"
 
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/adapter"
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
@@ -26,6 +27,10 @@ type Ingestor struct {
 	ad    adapter.Adapter
 	prod  Publisher
 	topic string
+
+	// Delay between records when replaying, to mimic real-time cadence
+	// (0 = as fast as possible).
+	Delay time.Duration
 
 	mu   sync.Mutex
 	seen map[string]struct{} // event_id dedup (in-memory for Phase 0)
@@ -89,6 +94,13 @@ func (in *Ingestor) ProcessJSONL(ctx context.Context, r io.Reader, onError func(
 		}
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if in.Delay > 0 {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(in.Delay):
+			}
 		}
 	}
 	return sc.Err()
