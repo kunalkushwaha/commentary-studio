@@ -40,6 +40,21 @@ _PERSONAS = {
         tone="a passionate Hindi cricket commentator",
         energy_bias=0.1,
     ),
+    # "Massy" Indian cricket commentator: larger-than-life, theatrical, full of
+    # crowd-roaring drama and street-smart swagger — packed-stadium energy.
+    "massy-indian": Persona(
+        id="massy-indian",
+        language="en",
+        voice="am_michael",
+        tone=(
+            "a larger-than-life Indian cricket commentator in the full 'massy' "
+            "style — booming, theatrical and crowd-roaring, with big punchy "
+            "catchphrases, street-smart swagger and unfiltered passion, the way a "
+            "packed stadium night under lights is called for the masses (the odd "
+            "Hinglish exclamation like 'kya baat hai!' or 'arre wah!' is welcome)"
+        ),
+        energy_bias=0.25,
+    ),
     # A cloned/named personality: with the F5 TTS backend, `voice` is a path to
     # the reference audio to clone (governance/consent applies — see P2-6 notes).
     "legend-clone": Persona(
