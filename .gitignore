@@ -19,10 +19,8 @@ venv/
 node_modules/
 sdk/dist/
 
-# Generated protobuf code (regenerated via `make proto-gen`)
-/spine/internal/pb/
-/generation/commentary_studio/pb/
-/sdk/src/pb/
+# Generated protobuf code IS committed (so the repo builds without buf/network).
+# Regenerate with `make proto-gen` after editing proto/.
 
 # Local data / artifacts
 /data/*

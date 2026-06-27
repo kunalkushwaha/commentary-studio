@@ -52,10 +52,10 @@ Recommended order to break ground:
 - [x] `P0-SETUP-5` GitHub Actions CI stub (Go + Python + TS jobs, skip-if-absent). Lightweight.
 
 ### P0-CONTRACTS — protobuf as the seam
-- [ ] `P0-CONTRACTS-1` Define `Event` (Canonical Event Model, design §8.2) in `.proto` — `event_id`, `stream_id`, `domain`, `ts`, `type`, `actors[]`, `payload`, `state_delta`, `significance`, `tags[]`.
-- [ ] `P0-CONTRACTS-2` Define `Beat` (design §6) in `.proto` — text, audio ref, timing, persona, priority/energy metadata.
-- [ ] `P0-CONTRACTS-3` Codegen pipeline producing Go + Python + TS types from the same `.proto`. Wire into `make proto-gen`.
-- [ ] `P0-CONTRACTS-4` Decide Kafka topic names + key scheme (key by `stream_id` for ordering) and document them.
+- [x] `P0-CONTRACTS-1` `Event` + `Actor` defined in `proto/commentary/v1/event.proto` (open `payload`/`state_delta` via `Struct`, `ts` via `Timestamp`, optional `significance`).
+- [x] `P0-CONTRACTS-2` `Beat` + `IntelligenceTier` enum defined in `proto/commentary/v1/beat.proto` (text, audio ref/format/duration, persona, energy, priority, timing).
+- [x] `P0-CONTRACTS-3` Codegen via buf (`buf.yaml`/`buf.gen.yaml`): Go (local plugin) + Python + TS (remote plugins). `make proto-gen` = lint + generate + tidy. **Validated all three: Go builds, Python constructs messages, TS typechecks.** Generated code committed.
+- [x] `P0-CONTRACTS-4` Topics + keying documented in `docs/topics.md`: `cs.events`/`cs.beats`, keyed by `stream_id`; partitions/retention as config.
 
 ### P0-SPINE — Go service
 - [ ] `P0-SPINE-1` Ingestion entrypoint: accept replayed events (file/HTTP) and publish canonical `Event`s to Redpanda.
@@ -171,6 +171,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P0-CONTRACTS-1..4 · Defined Event + Beat protos; buf codegen to Go/Python/TS validated (build/import/typecheck); topics + stream_id keying documented; generated code committed.
 - 2026-06-27 · P0-SETUP-1..5 · Scaffolded monorepo: git init, .gitignore/LICENSE/README, monorepo layout (spine/generation/sdk/proto/deploy/data) with module manifests, Makefile, CI stub.
 - 2026-06-27 · P0-SETUP-3 · Local docker-compose stack (Redpanda, Redis, Postgres+pgvector, MinIO, Redpanda Console) pulled, booted, and smoke-tested green on laptop.
 - 2026-06-27 · INIT · Task log created from design + tech-stack docs.

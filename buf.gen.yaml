@@ -1,0 +1,24 @@
+version: v2
+# Managed mode sets language-specific options (e.g. go_package) so we don't
+# hand-write them in every .proto.
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/kunalkushwaha/commentary-studio/spine/internal/pb
+plugins:
+  # Go — local plugin (protoc-gen-go must be on PATH; installed to $HOME/go/bin).
+  - local: protoc-gen-go
+    out: spine/internal/pb
+    opt: paths=source_relative
+
+  # Python — buf remote plugin (no local protoc needed). Produces *_pb2.py/.pyi.
+  - remote: buf.build/protocolbuffers/python:v28.3
+    out: generation/commentary_studio/pb
+
+  # TypeScript — buf remote plugin (protobuf-es). Produces *_pb.ts.
+  - remote: buf.build/bufbuild/es:v2.2.3
+    out: sdk/src/pb
+    opt:
+      - target=ts
+      - import_extension=none

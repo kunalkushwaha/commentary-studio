@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package commentary.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Event is the Canonical Event Model (design doc §8.2): a single atomic,
+// structured data point in time (a delivery, a pass, a goal, a tick). Domain
+// adapters map an external schema onto this model. `domain` and `payload` are
+// open; the reasoning core operates on `type`, `actors`, `state_delta`,
+// `significance`, and `tags`, which adapters are required to populate.
+message Event {
+  // Stable unique id for this event; the idempotency key for dedup.
+  string event_id = 1;
+
+  // The contest/match this event belongs to. Kafka messages are keyed by this
+  // so each stream preserves event ordering (tech-stack doc).
+  string stream_id = 2;
+
+  // Domain tag, e.g. "cricket", "football", "finance". Open-ended.
+  string domain = 3;
+
+  // When the event occurred (source time, not ingest time).
+  google.protobuf.Timestamp ts = 4;
+
+  // Domain event type, e.g. "delivery", "wicket", "goal", "tick".
+  string type = 5;
+
+  // Who is involved and in what role.
+  repeated Actor actors = 6;
+
+  // Domain-specific detail, open schema, e.g. {runs:4, shot:"cover-drive"}.
+  google.protobuf.Struct payload = 7;
+
+  // How this event changes the running match state, e.g.
+  // {team_score:142, wickets:3, over:18.4}. The state engine applies this.
+  google.protobuf.Struct state_delta = 8;
+
+  // Importance in [0,1], assigned by the significance scorer. Unset until
+  // scored (use the wrapper to distinguish 0.0 from "not yet scored").
+  optional double significance = 9;
+
+  // Free-form labels, e.g. ["boundary"], ["wicket","review"].
+  repeated string tags = 10;
+}
+
+// Actor is a participant in an event with a domain role.
+message Actor {
+  // Stable id, e.g. "p_kohli".
+  string id = 1;
+
+  // Role in this event, e.g. "batter", "bowler", "scorer".
+  string role = 2;
+
+  // Optional human-readable name for convenience in prompts/UI.
+  string display_name = 3;
+}

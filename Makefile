@@ -33,10 +33,16 @@ logs: ## Tail stack logs
 	$(COMPOSE) logs -f
 
 ## ---- Contracts ---------------------------------------------------------
+.PHONY: proto-lint
+proto-lint: ## Lint proto definitions
+	@PATH="$$HOME/go/bin:$$PATH" buf lint
+
 .PHONY: proto-gen
-proto-gen: ## Generate Go/Python/TS types from proto/ (requires buf)
-	@command -v buf >/dev/null 2>&1 || { echo "buf not installed — see proto/README.md"; exit 1; }
-	buf generate
+proto-gen: ## Generate Go/Python/TS types from proto/ (requires buf + protoc-gen-go on PATH)
+	@command -v buf >/dev/null 2>&1 || PATH="$$HOME/go/bin:$$PATH" command -v buf >/dev/null 2>&1 || { echo "buf not installed — see proto/README.md"; exit 1; }
+	PATH="$$HOME/go/bin:$$PATH" buf lint
+	PATH="$$HOME/go/bin:$$PATH" buf generate
+	cd spine && go mod tidy
 
 ## ---- Build / test ------------------------------------------------------
 .PHONY: test
