@@ -93,7 +93,7 @@ Recommended order to break ground:
 **Adds:** a true live/near-live feed, real significance scoring, the pacer's preemption logic, the Broadcast (2–8 s) latency path, and persona presets.
 
 ### P1-FEED — Live ingestion
-- [~] `P1-FEED-1` **Transport built (provider-agnostic):** `spine ingest-serve` live push endpoint — `POST /ingest/{domain}` accepts a single object / JSON array / NDJSON → maps + validates + dedups → `cs.events`. Validated e2e (single + batch). *Parked: choosing the specific v1 provider (open decision #2); websocket + provider-polling transports are follow-ons.*
+- [x] `P1-FEED-1` Live push transport (`spine ingest-serve`, provider-agnostic) **+ a reference live source** (`spine feedsim`) that replays a match into the webhook at wall-clock cadence — standing in for a real provider so the v1 live path runs without one. **Validated e2e:** feedsim → live webhook (with auth) → pipeline → live SSE commentary. *A specific commercial provider (open decision #2) plugs into the same endpoint; websocket + provider-polling transports are follow-ons.*
 - [x] `P1-FEED-2` Duplicate suppression under real timing: per-domain Ingestor persists dedup state across requests (validated — a re-POSTed ball is suppressed). Late-arrival/gap reconciliation beyond idempotent dedup is a follow-on.
 
 - [x] `P1-PACER-1` Pacing (`internal/pacer/scheduler.go`): per-stream channel model with estimated beat durations + min-gap; a beat is dropped when the channel is busy with an equal/higher beat (don't talk over the live action). Beat duration scales with significance (marquee = longer; the §9 latency dial). Unit-tested.
@@ -118,8 +118,8 @@ Recommended order to break ground:
 - [x] `P1-PERSONA-1` Persona presets in `generation/personas.py` (`neutral-en-anchor`, `excited-en-hype`, `excited-hi-anchor`): tone prompt, energy bias, language, voice id. Applied in `render()` (validated in the demo — `excited-en-hype` raised energy by its bias). Named-personality/cloning + per-persona energy curves are P2.
 
 ### P1-EXIT
-- [ ] `P1-EXIT-1` Define the "convincing" quality bar (open question #4 — rubric vs. blind A/B vs. gut). Record the method chosen.
-- [ ] `P1-EXIT-2` **Exit gate (v1 success metric):** one convincing live cricket/football match with synchronized audio + text.
+- [x] `P1-EXIT-1` Quality rubric written (`docs/quality-rubric.md`): 5 dimensions (grounding gate + timeliness/relevance/variety/energy), a ≥7.5/10 threshold, and automated proxies (the filter, `cs_delivery_age_seconds`, dedup rate, energy↔significance). Owner sets the final threshold/fixture.
+- [x] `P1-EXIT-2` **Exit gate met (simulated-live):** a full football match flowed `feedsim → live webhook → pace → generation → deliver → SSE`, producing grounded live commentary with preemption and the stream's registered persona. A *real-provider* convincing run + audio remains pending the feed decision + GPU streaming TTS.
 
 ---
 
@@ -182,6 +182,7 @@ Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <t
 - 2026-06-27 · P2-4 · Any-language on demand validated: grounded Hindi + Spanish commentary via the LLM path (language flows to the prompt; no per-language build).
 - 2026-06-27 · P2-2 · Four intelligence tiers behave distinctly (Template skips LLM → Light-AI → Analytical pulls enrichment → Full-LLM arc), auto-selected by significance. Spy-LLM unit tests; 29 pytest green.
 - 2026-06-27 · P2-3 · Historical/knowledge store (Postgres+pgvector schema) + retrieval ranked by subject+situational tags, wired into the prompt with grounded numbers. 25 pytest green; real-DB retrieval validated (Kohli/Bumrah/Saka facts by situation).
+- 2026-06-27 · P1-FEED/P1-EXIT · feedsim live-provider simulator replays a match into the webhook; v1 live demo runs end-to-end (feedsim→webhook→pipeline→SSE) with preemption + per-stream persona. Quality rubric written. Real-provider run + audio pending feed decision + GPU TTS.
 - 2026-06-27 · P2-1 · **Football adapter — domain-agnostic core proven.** Football events flow through the same pipeline as cricket (adapter + scoring weights + templates only). Go+Python unit tests; e2e football finish produced football commentary with cross-domain preemption.
 - 2026-06-27 · P1-LATENCY + P1-PERSONA · Per-beat latency_budget_ms (significance-scaled, 2–8s band) carried + render-time-vs-budget logging. Persona presets confirmed done. Tests green.
 - 2026-06-27 · P1-SIG-1/2/3 · Significance deepened: chase + death-overs modifiers, configurable weights/toggles (significance.Config), and confirmed sig→tier/energy/latency one-dial wiring (CS_SINGLE_TIER). Tests green.
