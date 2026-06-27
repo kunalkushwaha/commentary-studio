@@ -12,8 +12,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH"
 export CS_KAFKA_BROKERS="${CS_KAFKA_BROKERS:-localhost:19092}"
 export PYTHONUNBUFFERED=1
-export CS_LLM_BACKEND="${CS_LLM_BACKEND:-template}"   # instant; set claude_cli for richer text
+export CS_LLM_BACKEND="${CS_LLM_BACKEND:-template}"   # instant; set claude_cli/ollama for richer text
 export CS_TTS_BACKEND="${CS_TTS_BACKEND:-auto}"       # auto -> macOS 'say' (real speech)
+export CS_BEAT_TARGET_WORDS="${CS_BEAT_TARGET_WORDS:-0}"   # 0=one-liner; e.g. 60 for big broadcast calls
+export CS_FILTER_MAX_CHARS="${CS_FILTER_MAX_CHARS:-600}"   # room for longer commentary
 
 STREAM="${STREAM:-ipl-final-demo}"
 SAMPLE="${SAMPLE:-$ROOT/data/samples/ipl_final_over.jsonl}"
@@ -39,7 +41,8 @@ PIDS=()
 cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; pkill -f commentary_studio 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 
-echo "==> starting pace, generation (tts=$CS_TTS_BACKEND), deliver, ingest-serve, web"
+echo "==> llm=$CS_LLM_BACKEND tts=$CS_TTS_BACKEND target_words=$CS_BEAT_TARGET_WORDS"
+echo "==> starting pace, generation, deliver, ingest-serve, web"
 /tmp/cs-spine pace --group "$G-pace" >/tmp/cs-pace.log 2>&1 & PIDS+=($!)
 ( cd "$ROOT/generation" && CS_GEN_GROUP="$G-gen" "$PY" -m commentary_studio ) >/tmp/cs-gen.log 2>&1 & PIDS+=($!)
 CS_DELIVERY_ADDR=:8090 /tmp/cs-spine deliver --group "$G-del" >/tmp/cs-del.log 2>&1 & PIDS+=($!)
