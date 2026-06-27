@@ -58,3 +58,14 @@ demo: ## Run the Phase-0 end-to-end demo (replay a match -> live text+audio)
 .PHONY: demo-ui
 demo-ui: ## Serve the browser demo page at http://localhost:8000
 	@python3 -m http.server -d sdk/demo 8000
+
+## ---- Containers / deploy ----------------------------------------------
+.PHONY: images
+images: ## Build the spine + generation OCI images
+	docker build -t commentary-studio-spine:dev spine
+	docker build -t commentary-studio-generation:dev generation
+
+.PHONY: helm-lint
+helm-lint: ## Lint + render the self-host Helm chart
+	helm lint deploy/helm/commentary-studio
+	helm template cs deploy/helm/commentary-studio >/dev/null && echo "chart renders OK"

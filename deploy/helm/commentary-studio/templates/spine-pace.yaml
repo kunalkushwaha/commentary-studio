@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cs.fullname" . }}-pace
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pace
+spec:
+  replicas: {{ .Values.spine.pace.replicas }}
+  selector:
+    matchLabels:
+      {{- include "cs.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: pace
+  template:
+    metadata:
+      labels:
+        {{- include "cs.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: pace
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "cs.serviceAccountName" . }}
+      containers:
+        - name: pace
+          image: {{ include "cs.spineImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["pace"]
+          envFrom:
+            - configMapRef:
+                name: {{ include "cs.fullname" . }}-config
+            - secretRef:
+                name: {{ .Values.objectStore.existingSecret }}
+                optional: true
+          resources:
+            {{- toYaml .Values.resources.spine | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}

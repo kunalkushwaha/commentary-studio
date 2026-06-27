@@ -1,0 +1,5 @@
+bin/
+spine
+*.test
+Dockerfile
+.dockerignore

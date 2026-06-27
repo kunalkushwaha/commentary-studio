@@ -1,0 +1,19 @@
+Commentary Studio {{ .Chart.AppVersion }} installed as release "{{ .Release.Name }}".
+
+Components:
+  - {{ include "cs.fullname" . }}-pace         (cs.events -> cs.beats)
+  - {{ include "cs.fullname" . }}-generation   (cs.beats -> cs.beats.rendered)
+  - {{ include "cs.fullname" . }}-deliver      (SSE on :{{ .Values.spine.deliver.service.port }})
+{{- if .Values.spine.ingestServe.enabled }}
+  - {{ include "cs.fullname" . }}-ingest-serve (POST /ingest/{domain} on :{{ .Values.spine.ingestServe.service.port }})
+{{- end }}
+
+This chart deploys the stateless Commentary Studio services. Point it at your
+own Kafka/Redis/Postgres/object-store via values (kafka.brokers, redis.addr,
+postgres.dsn, objectStore.*). For the LLM/TTS backends, set
+generation.llmBackend / generation.ttsBackend; provide ANTHROPIC_API_KEY and S3
+credentials via the secret "{{ .Values.objectStore.existingSecret }}".
+
+Watch a stream:
+  kubectl port-forward svc/{{ include "cs.fullname" . }}-deliver {{ .Values.spine.deliver.service.port }}:{{ .Values.spine.deliver.service.port }}
+  curl -N localhost:{{ .Values.spine.deliver.service.port }}/streams/<stream-id>/sse

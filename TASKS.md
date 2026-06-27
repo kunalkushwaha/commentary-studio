@@ -138,7 +138,7 @@ Recommended order to break ground:
 - [ ] `P3-1` Hosted multi-tenant API: auth, stream/adapter/persona registration, push events, subscribe to outputs.
 - [~] `P3-2` Claude Messages API backend (`llm/claude_api.py`) behind the same `generate()` interface — same prompts as `claude -p`, real API call that scales/streams. `auto` factory now prefers API (key+SDK present) → CLI → template. Injectable client → unit-tested (text extraction, model/prompt pass-through, error + no-client fallback) without a key. Optional `[api]` extra (`anthropic`). *Remaining: live key validation; token-streaming to delivery; **Gemini** as a second routed backend.*
 - [ ] `P3-3` SDK/widget: package the TS client (subscription, playback, caption sync, reconnection); plan mobile.
-- [ ] `P3-4` Self-host package: single Helm chart bringing up the whole system on any conformant k8s, provider abstractions pointed at open-source LLM/TTS. No Cloud-Run-only dependencies.
+- [x] `P3-4` Self-host package: **OCI images** (`spine/Dockerfile` multi-stage→distroless, `generation/Dockerfile`) + a single **Helm chart** (`deploy/helm/commentary-studio`) deploying pace/generation/deliver/ingest-serve with a shared CS_* ConfigMap, services, probes, resources — all backing-service addresses + operational params are values (point at managed Kafka/Redis/Postgres in prod). No Cloud-Run-only deps. `make images` / `make helm-lint`. **Validated:** both images build & run in-container; `helm lint` clean; 8 manifests render + parse as valid YAML.
 - [~] `P3-5` Adapter authoring **guide written** (`docs/adapters.md`): the 3 touch-points (Go `Adapter`, significance weights, generation facts/template), rules (deterministic event_id, stream_id keying, open payload), a worked tennis example, and testing. Accurate against the cricket+football adapters. *Remaining: the declarative CUE/JSON-Schema + WASM-hook SDK so non-Go integrators author mappings without recompiling.*
 - [ ] `P3-6` GKE deployment path: Managed Kafka, GPU node pools, Cloud Run edge for stateless services.
 
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P3-4 · Self-host: spine+generation Dockerfiles (build+run validated) and a Helm chart (pace/generation/deliver/ingest-serve, ConfigMap, services, probes). helm lint clean; 8 manifests render+parse. make images / make helm-lint.
 - 2026-06-27 · P3-2 · Claude Messages API LLM backend behind the same interface; auto-factory prefers API→CLI→template. Mockable client, 5 unit tests (no key needed). 34 pytest green.
 - 2026-06-27 · P2-4 · Any-language on demand validated: grounded Hindi + Spanish commentary via the LLM path (language flows to the prompt; no per-language build).
 - 2026-06-27 · P2-2 · Four intelligence tiers behave distinctly (Template skips LLM → Light-AI → Analytical pulls enrichment → Full-LLM arc), auto-selected by significance. Spy-LLM unit tests; 29 pytest green.

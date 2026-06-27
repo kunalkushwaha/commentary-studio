@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cs.fullname" . }}-deliver
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: deliver
+spec:
+  replicas: {{ .Values.spine.deliver.replicas }}
+  selector:
+    matchLabels:
+      {{- include "cs.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: deliver
+  template:
+    metadata:
+      labels:
+        {{- include "cs.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: deliver
+    spec:
+      serviceAccountName: {{ include "cs.serviceAccountName" . }}
+      containers:
+        - name: deliver
+          image: {{ include "cs.spineImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["deliver"]
+          ports:
+            - name: sse
+              containerPort: {{ .Values.spine.deliver.service.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "cs.fullname" . }}-config
+            - secretRef:
+                name: {{ .Values.objectStore.existingSecret }}
+                optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: sse
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.resources.spine | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cs.fullname" . }}-deliver
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: deliver
+spec:
+  type: {{ .Values.spine.deliver.service.type }}
+  selector:
+    {{- include "cs.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: deliver
+  ports:
+    - name: sse
+      port: {{ .Values.spine.deliver.service.port }}
+      targetPort: sse

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "cs.fullname" . }}-config
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+data:
+  # Shared CS_* environment for spine (Go) and generation (Python). Both read
+  # the same keys (see spine/internal/config and generation/config.py).
+  CS_KAFKA_BROKERS: {{ .Values.kafka.brokers | quote }}
+  CS_REDIS_ADDR: {{ .Values.redis.addr | quote }}
+  CS_TOPIC_EVENTS: {{ .Values.config.topics.events | quote }}
+  CS_TOPIC_BEATS: {{ .Values.config.topics.beats | quote }}
+  CS_TOPIC_BEATS_RENDERED: {{ .Values.config.topics.beatsRendered | quote }}
+  CS_SIGNIFICANCE_FLOOR: {{ .Values.config.pacer.significanceFloor | quote }}
+  CS_PACER_MIN_GAP: {{ .Values.config.pacer.minGap | quote }}
+  CS_PACER_PREEMPT_MARGIN: {{ .Values.config.pacer.preemptMargin | quote }}
+  CS_SINGLE_TIER: {{ .Values.config.pacer.singleTier | quote }}
+  CS_LATENCY_FLOOR_MS: {{ .Values.config.latency.floorMs | quote }}
+  CS_LATENCY_CEIL_MS: {{ .Values.config.latency.ceilMs | quote }}
+  CS_DELIVERY_ADDR: ":{{ .Values.spine.deliver.service.port }}"
+  # Generation
+  CS_LLM_BACKEND: {{ .Values.generation.llmBackend | quote }}
+  CS_TTS_BACKEND: {{ .Values.generation.ttsBackend | quote }}
+  CS_ENRICH: {{ .Values.generation.enrich | quote }}
+  CS_POSTGRES_DSN: {{ .Values.postgres.dsn | quote }}
+  CS_S3_ENDPOINT: {{ .Values.objectStore.endpoint | quote }}
+  CS_S3_BUCKET: {{ .Values.objectStore.bucket | quote }}

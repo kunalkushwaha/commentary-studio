@@ -1,0 +1,86 @@
+# Default values for commentary-studio.
+# Everything that varies by scale, cost, or deployment is a value here — never a
+# hardcoded constant (tech-stack doc §"Configurable operational parameters"), so
+# the same chart runs from a laptop kind cluster to a large self-host.
+
+image:
+  spine:
+    repository: ghcr.io/kunalkushwaha/commentary-studio-spine
+    tag: ""        # defaults to .Chart.AppVersion
+  generation:
+    repository: ghcr.io/kunalkushwaha/commentary-studio-generation
+    tag: ""
+  pullPolicy: IfNotPresent
+
+# --- Spine services (one image, different subcommands) --------------------
+spine:
+  pace:
+    replicas: 1
+  deliver:
+    replicas: 1
+    service:
+      type: ClusterIP
+      port: 8090
+  ingestServe:
+    enabled: true
+    replicas: 1
+    service:
+      type: ClusterIP
+      port: 8091
+
+# --- Generation service ---------------------------------------------------
+generation:
+  replicas: 1
+  llmBackend: template      # template | claude_cli | claude_api | auto
+  ttsBackend: tone          # tone | kokoro
+  enrich: true              # historical/knowledge enrichment
+
+resources:
+  spine:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits:   { cpu: "1",  memory: 512Mi }
+  generation:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits:   { cpu: "2",  memory: 1Gi }
+
+# --- Operational parameters (config, not constants) -----------------------
+config:
+  topics:
+    events: cs.events
+    beats: cs.beats
+    beatsRendered: cs.beats.rendered
+  pacer:
+    significanceFloor: "0.15"
+    minGap: "800ms"
+    preemptMargin: "25"
+    singleTier: "true"
+  latency:
+    floorMs: "2000"
+    ceilMs: "8000"
+
+# --- Backing services -----------------------------------------------------
+# In-cluster dependencies are referenced by address. Point these at managed
+# services (e.g. GKE Managed Kafka, Cloud Memorystore) in production by
+# overriding the addresses and disabling the bundled ones.
+kafka:
+  brokers: "redpanda:9092"
+redis:
+  addr: "redis:6379"
+postgres:
+  dsn: "postgresql://studio:studio@postgres:5432/studio"
+objectStore:
+  endpoint: "minio:9000"
+  bucket: "cs-audio"
+  # Secret holding S3_ACCESS_KEY / S3_SECRET_KEY (and optionally ANTHROPIC_API_KEY).
+  existingSecret: "commentary-studio-secrets"
+
+# Anthropic key is read from the secret above when llmBackend is claude_api.
+
+serviceAccount:
+  create: true
+  name: ""
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

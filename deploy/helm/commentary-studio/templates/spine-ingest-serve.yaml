@@ -1,0 +1,57 @@
+{{- if .Values.spine.ingestServe.enabled -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cs.fullname" . }}-ingest-serve
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ingest-serve
+spec:
+  replicas: {{ .Values.spine.ingestServe.replicas }}
+  selector:
+    matchLabels:
+      {{- include "cs.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ingest-serve
+  template:
+    metadata:
+      labels:
+        {{- include "cs.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ingest-serve
+    spec:
+      serviceAccountName: {{ include "cs.serviceAccountName" . }}
+      containers:
+        - name: ingest-serve
+          image: {{ include "cs.spineImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["ingest-serve", "--addr", ":{{ .Values.spine.ingestServe.service.port }}"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.spine.ingestServe.service.port }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "cs.fullname" . }}-config
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+          resources:
+            {{- toYaml .Values.resources.spine | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "cs.fullname" . }}-ingest-serve
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ingest-serve
+spec:
+  type: {{ .Values.spine.ingestServe.service.type }}
+  selector:
+    {{- include "cs.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: ingest-serve
+  ports:
+    - name: http
+      port: {{ .Values.spine.ingestServe.service.port }}
+      targetPort: http
+{{- end -}}

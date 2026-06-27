@@ -1,0 +1,16 @@
+apiVersion: v2
+name: commentary-studio
+description: |
+  Commentary Studio — real-time, domain-agnostic commentary engine. Self-host
+  the full pipeline (spine + generation + delivery) on any conformant Kubernetes
+  cluster, with provider abstractions pointed at open-source LLM/TTS so no cloud
+  AI dependency is required.
+type: application
+version: 0.1.0
+appVersion: "0.0.1"
+keywords:
+  - commentary
+  - sports
+  - llm
+  - tts
+home: https://github.com/kunalkushwaha/commentary-studio

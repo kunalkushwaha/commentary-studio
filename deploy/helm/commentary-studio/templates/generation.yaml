@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "cs.fullname" . }}-generation
+  labels:
+    {{- include "cs.labels" . | nindent 4 }}
+    app.kubernetes.io/component: generation
+spec:
+  replicas: {{ .Values.generation.replicas }}
+  selector:
+    matchLabels:
+      {{- include "cs.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: generation
+  template:
+    metadata:
+      labels:
+        {{- include "cs.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: generation
+    spec:
+      serviceAccountName: {{ include "cs.serviceAccountName" . }}
+      containers:
+        - name: generation
+          image: {{ include "cs.generationImage" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "commentary_studio"]
+          envFrom:
+            - configMapRef:
+                name: {{ include "cs.fullname" . }}-config
+            - secretRef:
+                name: {{ .Values.objectStore.existingSecret }}
+                optional: true
+          resources:
+            {{- toYaml .Values.resources.generation | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}
