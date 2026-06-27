@@ -112,4 +112,9 @@ message GenerationRequest {
   // beat), dot balls a small one. Latency budget and intelligence tier are two
   // views of the same dial.
   uint32 latency_budget_ms = 12;
+
+  // True when the pacer emits this during a lull (no triggering event) so the
+  // generator produces color commentary from the match situation rather than
+  // calling a specific moment (design §8.5).
+  bool filler = 13;
 }

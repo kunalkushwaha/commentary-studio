@@ -5,6 +5,7 @@
 package pacer
 
 import (
+	"fmt"
 	"time"
 
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
@@ -95,6 +96,33 @@ func (p *Pacer) latencyBudget(score float64) uint32 {
 		score = 1
 	}
 	return floor + uint32(float64(ceil-floor)*score)
+}
+
+// Filler builds a low-priority "color" beat for a lull, drawn from the current
+// state and recent window (design §8.5). It returns ok=false when there's
+// nothing to talk about yet (empty window). Filler priority is low so any real
+// event beat preempts it.
+func (p *Pacer) Filler(streamID string, state map[string]float64, window []*commentaryv1.Event) (*commentaryv1.GenerationRequest, bool) {
+	if len(window) == 0 {
+		return nil, false
+	}
+	latest := window[len(window)-1]
+	now := timestamppb.Now()
+	return &commentaryv1.GenerationRequest{
+		RequestId:       fmt.Sprintf("filler:%s:%d", streamID, now.Seconds),
+		StreamId:        streamID,
+		Event:           latest,
+		Window:          window,
+		PersonaId:       p.opts.PersonaID,
+		Language:        p.opts.Language,
+		Tier:            commentaryv1.IntelligenceTier_INTELLIGENCE_TIER_ANALYTICAL_HISTORICAL,
+		Energy:          0.3,
+		Significance:    0.3,
+		Priority:        10, // below event beats so events barge in
+		PlayAfterTs:     now,
+		LatencyBudgetMs: p.latencyBudget(0.3),
+		Filler:          true,
+	}, true
 }
 
 // tierFor maps a significance score to an intelligence tier. In Phase 0 every

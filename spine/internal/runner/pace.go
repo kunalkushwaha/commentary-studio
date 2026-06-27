@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/busio"
@@ -74,6 +75,34 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 	log.Printf("pace: consuming %s -> %s (floor=%.2f gap=%s preemptMargin=%d, metrics %s)",
 		cfg.TopicEvents, cfg.TopicBeats, cfg.SignificanceFloor, cfg.PacerMinGap, cfg.PacerPreemptMargin, cfg.MetricsAddr)
 
+	// Track last activity per stream so the filler loop can spot lulls.
+	var actMu sync.Mutex
+	lastActivity := map[string]time.Time{}
+	touch := func(streamID string) {
+		actMu.Lock()
+		lastActivity[streamID] = time.Now()
+		actMu.Unlock()
+	}
+
+	applyRegistry := func(req *commentaryv1.GenerationRequest) {
+		if reg == nil {
+			return
+		}
+		if sc, found := reg.Get(ctx, req.StreamId); found {
+			if sc.PersonaID != "" {
+				req.PersonaId = sc.PersonaID
+			}
+			if sc.Language != "" {
+				req.Language = sc.Language
+			}
+		}
+	}
+
+	if cfg.FillerIdle > 0 {
+		go runFiller(ctx, cfg, p, sched, st, prod, &actMu, lastActivity, touch, applyRegistry)
+		log.Printf("pace: filler enabled after %s of quiet", cfg.FillerIdle)
+	}
+
 	var beats, belowFloor, dropped, preempted int
 	err = cons.Poll(ctx, func(rec busio.Record) error {
 		ev := &commentaryv1.Event{}
@@ -93,16 +122,8 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 			return nil
 		}
 		// Apply per-stream persona/language from the registry (multi-tenant).
-		if reg != nil {
-			if sc, found := reg.Get(ctx, req.StreamId); found {
-				if sc.PersonaID != "" {
-					req.PersonaId = sc.PersonaID
-				}
-				if sc.Language != "" {
-					req.Language = sc.Language
-				}
-			}
-		}
+		applyRegistry(req)
+		touch(req.StreamId)
 		metrics.Significance.Observe(req.Significance)
 
 		// Real-time pacing: decide whether this beat speaks now, barges in, or
@@ -132,6 +153,61 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 	log.Printf("pace stopped: emitted=%d preempted=%d dropped=%d belowFloor=%d",
 		beats, preempted, dropped, belowFloor)
 	return err
+}
+
+// runFiller periodically checks for streams that have gone quiet and emits a
+// low-priority color beat (design §8.5). Event beats always preempt filler.
+func runFiller(
+	ctx context.Context, cfg config.Config, p *pacer.Pacer, sched *pacer.Scheduler,
+	st *state.Engine, prod *busio.Producer,
+	actMu *sync.Mutex, lastActivity map[string]time.Time,
+	touch func(string), applyRegistry func(*commentaryv1.GenerationRequest),
+) {
+	tick := cfg.FillerIdle / 2
+	if tick < time.Second {
+		tick = time.Second
+	}
+	t := time.NewTicker(tick)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		now := time.Now()
+		// Snapshot the quiet streams without holding the lock during I/O.
+		var quiet []string
+		actMu.Lock()
+		for id, last := range lastActivity {
+			if now.Sub(last) >= cfg.FillerIdle {
+				quiet = append(quiet, id)
+			}
+		}
+		actMu.Unlock()
+
+		for _, id := range quiet {
+			snap, err := st.Get(ctx, id)
+			if err != nil {
+				continue
+			}
+			req, ok := p.Filler(id, snap.State, snap.Window)
+			if !ok {
+				continue
+			}
+			estDur := pacer.EstimateDuration(req.Significance, cfg.BeatBaseDuration, cfg.BeatMaxExtra)
+			if sched.Submit(req.StreamId, req.Priority, estDur, time.Now()) == pacer.Drop {
+				continue
+			}
+			applyRegistry(req)
+			if err := prod.Publish(ctx, cfg.TopicBeats, req.StreamId, req); err != nil {
+				continue
+			}
+			metrics.BeatsEmitted.WithLabelValues(req.Tier.String()).Inc()
+			touch(id) // reset the quiet timer so we don't spam filler
+			log.Printf("pace: filler beat for %s", id)
+		}
+	}
 }
 
 // eventLabel is a short human description for logs.

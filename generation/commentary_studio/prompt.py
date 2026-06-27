@@ -75,6 +75,23 @@ def template_line(facts: Facts) -> str:
     return facts.template
 
 
+def filler_line(ev: event_pb2.Event) -> str:
+    """A deterministic 'color' line for a lull, drawn from the match situation
+    (not a specific moment)."""
+    if ev.domain == "football":
+        ht, at = _str(ev.payload, "home_team"), _str(ev.payload, "away_team")
+        h, a = int(_num(ev.state_delta, "home_score")), int(_num(ev.state_delta, "away_score"))
+        m = int(_num(ev.state_delta, "minute"))
+        score = f"{ht} {h}, {at} {a}" if ht else f"{h}-{a}"
+        return f"A lull in play — it's {score} as we move through the {m}th minute."
+    score = int(_num(ev.state_delta, "team_score"))
+    wkts = int(_num(ev.state_delta, "wickets"))
+    if "runs_required" in ev.state_delta.fields:
+        req = int(_num(ev.state_delta, "runs_required"))
+        return f"A breather in the chase — {score} for {wkts}, still {req} runs needed."
+    return f"A quiet passage of play — the score ticks along at {score} for {wkts}."
+
+
 def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None, tier=None) -> tuple[str, Facts]:
     """Build the LLM prompt and return it with the grounded facts. `enrichment`
     is an optional list of retrieved Facts (knowledge.Fact) the beat may cite;
@@ -85,6 +102,19 @@ def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None, tier=None) ->
     energy = max(0.0, min(1.0, req.energy + persona.energy_bias))
     energy_word = "very high" if energy > 0.75 else "high" if energy > 0.5 else "measured"
     recent = _window_summary(list(req.window))
+
+    # Filler: color commentary about the situation, not a specific moment.
+    if req.filler:
+        facts.template = filler_line(req.event)
+        sport = "football" if facts.domain == "football" else "cricket"
+        prompt = (
+            f"You are {persona.tone}. There's a lull in the {sport} — give ONE "
+            f"short line of color commentary in {req.language} about the match "
+            f"situation (the score / state below), NOT a specific moment. "
+            f"Invent no numbers.\n" + "\n".join(facts.prompt_lines)
+            + "\nOutput only the line."
+        )
+        return prompt, facts
 
     context_block = ""
     if enrichment:

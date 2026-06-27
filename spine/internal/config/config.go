@@ -52,6 +52,7 @@ type Config struct {
 	PacerPreemptMargin int           // priority gap required to barge in
 	BeatBaseDuration   time.Duration // estimated floor duration of a beat
 	BeatMaxExtra       time.Duration // extra duration a max-significance beat earns
+	FillerIdle         time.Duration // emit color commentary after this much quiet (0 = off)
 
 	// Per-beat latency budget band (Broadcast default 2–8 s, design §9)
 	LatencyFloorMs int
@@ -79,6 +80,7 @@ func Load() Config {
 		PacerPreemptMargin: envInt("CS_PACER_PREEMPT_MARGIN", 25),
 		BeatBaseDuration:   envDur("CS_BEAT_BASE_DURATION", 2500*time.Millisecond),
 		BeatMaxExtra:       envDur("CS_BEAT_MAX_EXTRA", 4*time.Second),
+		FillerIdle:         envDur("CS_FILLER_IDLE", 0),
 		LatencyFloorMs:     envInt("CS_LATENCY_FLOOR_MS", 2000),
 		LatencyCeilMs:      envInt("CS_LATENCY_CEIL_MS", 8000),
 	}

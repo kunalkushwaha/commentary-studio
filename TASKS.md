@@ -99,7 +99,7 @@ Recommended order to break ground:
 - [x] `P1-PACER-1` Pacing (`internal/pacer/scheduler.go`): per-stream channel model with estimated beat durations + min-gap; a beat is dropped when the channel is busy with an equal/higher beat (don't talk over the live action). Beat duration scales with significance (marquee = longer; the §9 latency dial). Unit-tested.
 - [x] `P1-PACER-2` Priority preemption / barge-in: a beat exceeding the on-air beat by the preempt margin interrupts it. Unit-tested + **validated e2e** (burst over: single→preempt-four→preempt-wicket, then 3 drops). All thresholds config-driven.
 - [x] `P1-PACER-3` Variety/dedup: handled by the generation style filter's per-stream phrasing dedup (`generation/filter.py`); the recent window is also carried to the prompt builder for narrative variety.
-- [ ] `P1-PACER-4` Filler vs. event beats: generate color commentary during lulls. *(Deferred — needs a timer-driven filler generator; the pacing/preemption machinery it builds on is now in place.)*
+- [x] `P1-PACER-4` Filler vs. event beats: a lull-detection goroutine (`runFiller`, enabled by `CS_FILLER_IDLE`) emits a **low-priority color beat** from the match situation when a stream goes quiet; event beats always preempt filler. Generation has a `filler` branch producing situational lines ("still 8 runs needed"). Unit-tested (Go builder + Python filler_line/render) + **validated e2e** (filler fired after a 3 s lull).
 
 ### P1-SIG — Significance scoring
 - [x] `P1-SIG-1` Contextual modifiers: run-chase tightness **and** death-overs ramp blended on top of static tag weights. Unit-tested.

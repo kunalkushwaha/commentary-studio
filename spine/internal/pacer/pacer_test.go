@@ -70,6 +70,31 @@ func TestPlan_Phase0PinsLightAI(t *testing.T) {
 	}
 }
 
+func TestFiller_BuildsLowPriorityBeatFromWindow(t *testing.T) {
+	p := newPacer(0.15, true)
+	window := []*commentaryv1.Event{event("b1", "dot"), event("b2", "four")}
+	req, ok := p.Filler("m1", map[string]float64{"team_score": 142}, window)
+	if !ok {
+		t.Fatal("filler should build a beat when the window is non-empty")
+	}
+	if !req.Filler {
+		t.Error("filler flag not set")
+	}
+	if req.Priority >= 50 {
+		t.Errorf("filler priority should be low (events preempt it), got %d", req.Priority)
+	}
+	if req.Event.EventId != "b2" {
+		t.Errorf("filler should use the latest window event, got %s", req.Event.EventId)
+	}
+}
+
+func TestFiller_EmptyWindowNoBeat(t *testing.T) {
+	p := newPacer(0.15, true)
+	if _, ok := p.Filler("m1", nil, nil); ok {
+		t.Error("no filler when there's nothing to talk about")
+	}
+}
+
 func TestPlan_TieredMappingWhenEnabled(t *testing.T) {
 	p := newPacer(0.15, false)
 	req, _ := p.Plan(event("b1", "wicket"), nil, nil) // 0.85 -> full LLM
