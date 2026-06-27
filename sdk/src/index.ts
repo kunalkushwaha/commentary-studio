@@ -12,3 +12,4 @@ export type {
   StreamHandlers,
 } from "./client.js";
 export { BeatPlayer, shouldBargeIn } from "./player.js";
+export { beatsToVtt, toVttCue, vttTimestamp } from "./captions.js";

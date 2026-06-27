@@ -147,8 +147,8 @@ Recommended order to break ground:
 - [x] `P4-1` Concurrency/throughput: per-partition `stream_id` keying already lets many matches process in parallel while each stays ordered. KEDA `ScaledObject`s (Helm, `autoscaling.enabled`) scale generation on `cs.beats` lag and pace on `cs.events` lag up to the partition count. **Validated** by rendering the chart with autoscaling on. (HPA on SSE connections for delivery is a follow-on.)
 - [x] `P4-2` Observability (`internal/metrics`): Prometheus instrumentation across the spine — counters (events ingested by domain, beats emitted by tier, dropped, preempted, delivered) + histograms (significance distribution, **per-beat delivery age** to defend the 2–8 s budget). `/metrics` on delivery + ingest-serve; standalone metrics server for pace; Helm pace pod has scrape annotations + port. **Validated** by scraping real counters. (OTel distributed tracing + Grafana dashboards are the next layer.)
 - [x] `P4-3` Cost controls — all 3 levers: **tier routing** (Template tier skips the LLM for low-significance beats), **autoscaling** (KEDA scale-to-floor), and **audio caching** (`ObjectStore.cached_audio` — content-addressed by text+voice+language; repeated lines reuse stored audio, skipping TTS). **Validated** against real MinIO: identical line → one object, one synth, duration carried via metadata.
-- [ ] `P4-4` (Optional) Human-in-the-loop editing tooling.
-- [ ] `P4-5` (Optional) Visual/caption overlays.
+- [x] `P4-4` (Optional — "design for, don't build") HITL seam documented (`docs/roadmap-hooks.md`): an editor service slots between `cs.beats.rendered` and delivery via the configurable `CS_TOPIC_BEATS_RENDERED` (→ `cs.beats.approved`); the latency budget already leaves review headroom. No core change needed to add it.
+- [x] `P4-5` (Optional — "later add-on") Caption/overlay export: SDK `beatsToVtt`/`toVttCue`/`vttTimestamp` emit **WebVTT** timed by beat audio duration (validated). Full graphics suite (scoreboards/lower-thirds) is the later add-on; the caption data it needs is exported.
 
 ---
 
