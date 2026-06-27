@@ -59,6 +59,10 @@ demo: ## Run the Phase-0 end-to-end demo (replay a match -> live text+audio)
 demo-ui: ## Serve the browser demo page at http://localhost:8000
 	@python3 -m http.server -d sdk/demo 8000
 
+.PHONY: demo-live
+demo-live: ## Live browser demo with SPOKEN commentary (open http://localhost:8000, click Connect)
+	@chmod +x scripts/demo-live.sh && scripts/demo-live.sh
+
 ## ---- Containers / deploy ----------------------------------------------
 .PHONY: images
 images: ## Build the spine + generation OCI images

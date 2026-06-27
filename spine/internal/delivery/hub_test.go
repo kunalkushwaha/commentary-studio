@@ -7,10 +7,10 @@ import (
 )
 
 func TestHub_RoutesByStream(t *testing.T) {
-	h := NewHub()
-	a, unsubA := h.Subscribe("m1")
+	h := NewHub(0)
+	_, a, unsubA := h.Subscribe("m1")
 	defer unsubA()
-	b, unsubB := h.Subscribe("m2")
+	_, b, unsubB := h.Subscribe("m2")
 	defer unsubB()
 
 	h.Broadcast(&commentaryv1.Beat{BeatId: "x", StreamId: "m1", Text: "Four!"})
@@ -31,8 +31,8 @@ func TestHub_RoutesByStream(t *testing.T) {
 }
 
 func TestHub_UnsubscribeStopsDelivery(t *testing.T) {
-	h := NewHub()
-	ch, unsub := h.Subscribe("m1")
+	h := NewHub(0)
+	_, ch, unsub := h.Subscribe("m1")
 	if h.SubscriberCount("m1") != 1 {
 		t.Fatalf("count = %d, want 1", h.SubscriberCount("m1"))
 	}
@@ -45,9 +45,31 @@ func TestHub_UnsubscribeStopsDelivery(t *testing.T) {
 	}
 }
 
+func TestHub_ReplaysBacklogToLateSubscriber(t *testing.T) {
+	h := NewHub(3)
+	// Beats arrive before anyone is connected.
+	for _, id := range []string{"b1", "b2", "b3", "b4"} {
+		h.Broadcast(&commentaryv1.Beat{BeatId: id, StreamId: "m1"})
+	}
+	backlog, _, unsub := h.Subscribe("m1")
+	defer unsub()
+	// Only the last 3 are retained, oldest-first.
+	if len(backlog) != 3 || backlog[0].BeatId != "b2" || backlog[2].BeatId != "b4" {
+		t.Errorf("backlog = %v, want [b2 b3 b4]", ids(backlog))
+	}
+}
+
+func ids(beats []*commentaryv1.Beat) []string {
+	out := make([]string, len(beats))
+	for i, b := range beats {
+		out[i] = b.BeatId
+	}
+	return out
+}
+
 func TestHub_SlowSubscriberDropsNotBlocks(t *testing.T) {
-	h := NewHub()
-	_, unsub := h.Subscribe("m1") // never drained
+	h := NewHub(0)
+	_, _, unsub := h.Subscribe("m1") // never drained
 	defer unsub()
 	// Far more than the 32 buffer; must not block.
 	for i := 0; i < 1000; i++ {

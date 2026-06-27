@@ -30,7 +30,7 @@ func Deliver(ctx context.Context, cfg config.Config, args []string) error {
 	}
 	defer cons.Close()
 
-	hub := delivery.NewHub()
+	hub := delivery.NewHub(cfg.DeliveryBacklog)
 	srv := delivery.NewServer(hub)
 
 	log.Printf("deliver: SSE on %s/streams/{id}/sse  <- %s", cfg.DeliveryAddr, cfg.TopicBeatsRendered)

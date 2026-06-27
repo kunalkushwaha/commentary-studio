@@ -36,6 +36,10 @@ type Config struct {
 	// existing port.
 	MetricsAddr string
 
+	// DeliveryBacklog is how many recent beats per stream are replayed to a
+	// newly-connected SSE client (catch-up / reconnect).
+	DeliveryBacklog int
+
 	// Pacing / scoring defaults (per-stream overridable later)
 	WindowSize        int     // recent events kept per stream
 	SignificanceFloor float64 // events scoring below this earn no beat
@@ -71,6 +75,7 @@ func Load() Config {
 		RequireAuth:        env("CS_REQUIRE_AUTH", "false") == "true",
 		DeliveryAddr:       env("CS_DELIVERY_ADDR", ":8090"),
 		MetricsAddr:        env("CS_METRICS_ADDR", ":9095"),
+		DeliveryBacklog:    envInt("CS_DELIVERY_BACKLOG", 30),
 		WindowSize:         envInt("CS_WINDOW_SIZE", 12),
 		SignificanceFloor:  envFloat("CS_SIGNIFICANCE_FLOOR", 0.15),
 		DefaultPersonaID:   env("CS_DEFAULT_PERSONA", "neutral-en-anchor"),

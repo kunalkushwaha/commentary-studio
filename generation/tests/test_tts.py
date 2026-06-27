@@ -36,6 +36,7 @@ def test_more_emotion_is_louder():
 
 def test_auto_factory_falls_back_to_tone(monkeypatch):
     monkeypatch.setattr("commentary_studio.tts.kokoro.KokoroTTS.available", staticmethod(lambda: False))
+    monkeypatch.setattr("commentary_studio.tts.macsay.SayTTS.available", staticmethod(lambda: False))
     assert build_tts("auto").name == "tone"
 
 
@@ -46,8 +47,8 @@ def test_gpu_backends_not_auto_selected_and_unavailable_here():
 
     assert CosyVoice2TTS.available() is False
     assert F5TTS.available() is False
-    # auto must never pick a GPU backend.
-    assert build_tts("auto").name in ("tone", "kokoro")
+    # auto must never pick a GPU backend (picks kokoro/say/tone).
+    assert build_tts("auto").name in ("tone", "kokoro", "say")
 
 
 def _peak(wav_bytes: bytes) -> int:

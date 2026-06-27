@@ -53,12 +53,32 @@ func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Connection", "keep-alive")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 
-	ch, unsub := s.hub.Subscribe(streamID)
+	backlog, ch, unsub := s.hub.Subscribe(streamID)
 	defer unsub()
 
 	// Tell the client we're live so it can render immediately.
 	fmt.Fprintf(w, ": subscribed to %s\n\n", streamID)
 	flusher.Flush()
+
+	send := func(beat *commentaryv1.Beat) bool {
+		b, err := marshaler.Marshal(beat)
+		if err != nil {
+			return true
+		}
+		// Text leads; the SDK aligns audio (audio_ref) to playback.
+		if _, err := fmt.Fprintf(w, "event: beat\nid: %s\ndata: %s\n\n", beat.BeatId, b); err != nil {
+			return false
+		}
+		flusher.Flush()
+		return true
+	}
+
+	// Replay recent beats so a late-connecting client catches up.
+	for _, beat := range backlog {
+		if !send(beat) {
+			return
+		}
+	}
 
 	ctx := r.Context()
 	for {
@@ -69,13 +89,9 @@ func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				return
 			}
-			b, err := marshaler.Marshal(beat)
-			if err != nil {
-				continue
+			if !send(beat) {
+				return
 			}
-			// Text leads; the SDK aligns audio (audio_ref) to playback.
-			fmt.Fprintf(w, "event: beat\nid: %s\ndata: %s\n\n", beat.BeatId, b)
-			flusher.Flush()
 		}
 	}
 }

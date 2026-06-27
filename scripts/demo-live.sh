@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Live browser demo with SPOKEN commentary. Starts the full pipeline, serves the
+# demo page, and pushes a match through the live webhook. Open the page, click
+# Connect, and you'll hear it. Catch-up replay means you can connect any time.
+#
+#   make demo-live          # then open http://localhost:8000  and click Connect
+#
+# Ctrl-C to stop. Requires `make up` first.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export PATH="$HOME/go/bin:$HOME/.local/bin:$PATH"
+export CS_KAFKA_BROKERS="${CS_KAFKA_BROKERS:-localhost:19092}"
+export PYTHONUNBUFFERED=1
+export CS_LLM_BACKEND="${CS_LLM_BACKEND:-template}"   # instant; set claude_cli for richer text
+export CS_TTS_BACKEND="${CS_TTS_BACKEND:-auto}"       # auto -> macOS 'say' (real speech)
+
+STREAM="${STREAM:-ipl-final-demo}"
+SAMPLE="${SAMPLE:-$ROOT/data/samples/ipl_final_over.jsonl}"
+DOMAIN="${DOMAIN:-cricket}"
+DELAY="${DELAY:-3s}"
+G="live-$(date +%s)"
+PY="$ROOT/generation/.venv/bin/python"
+
+echo "==> building spine"; ( cd "$ROOT/spine" && go build -o /tmp/cs-spine ./cmd/spine ) || exit 1
+
+echo "==> resetting topics + state"
+for t in cs.events cs.beats cs.beats.rendered; do
+  docker exec cs-redpanda rpk topic delete "$t" >/dev/null 2>&1 || true
+  docker exec cs-redpanda rpk topic create "$t" -p 3 >/dev/null 2>&1 || true
+done
+docker exec cs-redis redis-cli FLUSHALL >/dev/null 2>&1 || true
+mc() { docker run --rm --network commentary-studio_default \
+  -e MC_HOST_local=http://minioadmin:minioadmin@minio:9000 minio/mc "$@" >/dev/null 2>&1 || true; }
+mc mb -p local/cs-audio
+mc anonymous set download local/cs-audio   # so the browser can fetch audio
+
+PIDS=()
+cleanup() { kill "${PIDS[@]}" 2>/dev/null || true; pkill -f commentary_studio 2>/dev/null || true; }
+trap cleanup EXIT INT TERM
+
+echo "==> starting pace, generation (tts=$CS_TTS_BACKEND), deliver, ingest-serve, web"
+/tmp/cs-spine pace --group "$G-pace" >/tmp/cs-pace.log 2>&1 & PIDS+=($!)
+( cd "$ROOT/generation" && CS_GEN_GROUP="$G-gen" "$PY" -m commentary_studio ) >/tmp/cs-gen.log 2>&1 & PIDS+=($!)
+CS_DELIVERY_ADDR=:8090 /tmp/cs-spine deliver --group "$G-del" >/tmp/cs-del.log 2>&1 & PIDS+=($!)
+/tmp/cs-spine ingest-serve --addr :8091 >/tmp/cs-serve.log 2>&1 & PIDS+=($!)
+( cd "$ROOT/sdk/demo" && "$PY" -m http.server 8000 ) >/tmp/cs-web.log 2>&1 & PIDS+=($!)
+sleep 4
+
+echo ""
+echo "==========================================================="
+echo "  OPEN:  http://localhost:8000"
+echo "  stream id is already '$STREAM' — click CONNECT, then listen."
+echo "  (clicking Connect unmutes browser autoplay; audio is spoken via macOS 'say')"
+echo "==========================================================="
+echo ""
+echo "==> pushing $(basename "$SAMPLE") through the live webhook (every $DELAY) ..."
+/tmp/cs-spine feedsim --url http://localhost:8091 --domain "$DOMAIN" --file "$SAMPLE" --delay "$DELAY"
+echo "==> match pushed. Beats are buffered — reconnect any time to re-hear them."
+echo "==> press Ctrl-C to stop the demo."
+# Keep services up so the browser stays connected.
+while true; do sleep 3600; done
