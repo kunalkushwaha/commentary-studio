@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/adapter"
+	"github.com/kunalkushwaha/commentary-studio/spine/internal/auth"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/busio"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/config"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/ingest"
@@ -71,7 +72,17 @@ func IngestServe(ctx context.Context, cfg config.Config, args []string) error {
 		_ = json.NewEncoder(w).Encode(delta(before, stats(ing)))
 	})
 
-	srv := &http.Server{Addr: *addr, Handler: mux}
+	var handler http.Handler = mux
+	if cfg.RequireAuth {
+		authn, err := auth.LoadKeysFromDSN(ctx, cfg.PostgresDSN)
+		if err != nil {
+			return fmt.Errorf("ingest-serve: auth: %w", err)
+		}
+		handler = authn.Middleware(mux)
+		log.Printf("ingest-serve: API-key auth enabled")
+	}
+
+	srv := &http.Server{Addr: *addr, Handler: handler}
 	go func() { <-ctx.Done(); _ = srv.Close() }()
 	log.Printf("ingest-serve: POST /ingest/{domain} on %s -> %s", *addr, cfg.TopicEvents)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
