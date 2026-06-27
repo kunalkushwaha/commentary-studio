@@ -13,6 +13,7 @@ import (
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/busio"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/config"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/ingest"
+	"github.com/kunalkushwaha/commentary-studio/spine/internal/metrics"
 )
 
 // IngestServe runs a provider-agnostic live push endpoint: feeds POST raw
@@ -44,6 +45,7 @@ func IngestServe(ctx context.Context, cfg config.Config, args []string) error {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprintln(w, "ok")
 	})
+	mux.Handle("GET /metrics", metrics.Handler())
 	mux.HandleFunc("POST /ingest/{domain}", func(w http.ResponseWriter, r *http.Request) {
 		dom := r.PathValue("domain")
 		ing := ingestors[dom]
@@ -58,8 +60,11 @@ func IngestServe(ctx context.Context, cfg config.Config, args []string) error {
 		}
 		before := stats(ing)
 		for _, rec := range splitRecords(body) {
-			if _, err := ing.ProcessRecord(r.Context(), rec); err != nil {
+			ev, err := ing.ProcessRecord(r.Context(), rec)
+			if err != nil {
 				log.Printf("ingest-serve: %s: %v", dom, err)
+			} else if ev != nil {
+				metrics.EventsIngested.WithLabelValues(dom).Inc()
 			}
 		}
 		w.Header().Set("Content-Type", "application/json")

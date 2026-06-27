@@ -25,6 +25,11 @@ type Config struct {
 	// Delivery HTTP server (SSE)
 	DeliveryAddr string
 
+	// Standalone Prometheus /metrics address for components without their own
+	// HTTP server (the pacer). Delivery + ingest-serve expose /metrics on their
+	// existing port.
+	MetricsAddr string
+
 	// Pacing / scoring defaults (per-stream overridable later)
 	WindowSize        int     // recent events kept per stream
 	SignificanceFloor float64 // events scoring below this earn no beat
@@ -56,6 +61,7 @@ func Load() Config {
 		TopicBeatsRendered: env("CS_TOPIC_BEATS_RENDERED", "cs.beats.rendered"),
 		RedisAddr:          env("CS_REDIS_ADDR", "localhost:6379"),
 		DeliveryAddr:       env("CS_DELIVERY_ADDR", ":8090"),
+		MetricsAddr:        env("CS_METRICS_ADDR", ":9095"),
 		WindowSize:         envInt("CS_WINDOW_SIZE", 12),
 		SignificanceFloor:  envFloat("CS_SIGNIFICANCE_FLOOR", 0.15),
 		DefaultPersonaID:   env("CS_DEFAULT_PERSONA", "neutral-en-anchor"),

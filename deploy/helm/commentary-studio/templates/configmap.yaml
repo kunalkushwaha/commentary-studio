@@ -19,6 +19,7 @@ data:
   CS_LATENCY_FLOOR_MS: {{ .Values.config.latency.floorMs | quote }}
   CS_LATENCY_CEIL_MS: {{ .Values.config.latency.ceilMs | quote }}
   CS_DELIVERY_ADDR: ":{{ .Values.spine.deliver.service.port }}"
+  CS_METRICS_ADDR: ":9095"
   # Generation
   CS_LLM_BACKEND: {{ .Values.generation.llmBackend | quote }}
   CS_TTS_BACKEND: {{ .Values.generation.ttsBackend | quote }}

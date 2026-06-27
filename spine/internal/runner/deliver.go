@@ -5,9 +5,12 @@ import (
 	"flag"
 	"log"
 
+	"time"
+
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/busio"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/config"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/delivery"
+	"github.com/kunalkushwaha/commentary-studio/spine/internal/metrics"
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
 	"google.golang.org/protobuf/proto"
 )
@@ -38,6 +41,10 @@ func Deliver(ctx context.Context, cfg config.Config, args []string) error {
 			if err := proto.Unmarshal(rec.Value, beat); err != nil {
 				log.Printf("deliver: bad beat: %v", err)
 				return nil
+			}
+			metrics.BeatsDelivered.Inc()
+			if beat.CreatedTs != nil {
+				metrics.DeliveryAgeSeconds.Observe(time.Since(beat.CreatedTs.AsTime()).Seconds())
 			}
 			log.Printf("deliver: beat %s -> %s (%q)", beat.BeatId, beat.StreamId, beat.Text)
 			return onBeat(beat)

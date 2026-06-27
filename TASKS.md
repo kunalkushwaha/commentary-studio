@@ -145,7 +145,7 @@ Recommended order to break ground:
 ## Phase 4 — Scale & polish
 
 - [ ] `P4-1` Concurrency/throughput: KEDA/HPA autoscaling on queue depth + connections; multiple concurrent streams.
-- [ ] `P4-2` Observability: OpenTelemetry tracing for per-beat latency breakdowns (to defend the 2–8 s budget), Prometheus + Grafana, structured logs.
+- [x] `P4-2` Observability (`internal/metrics`): Prometheus instrumentation across the spine — counters (events ingested by domain, beats emitted by tier, dropped, preempted, delivered) + histograms (significance distribution, **per-beat delivery age** to defend the 2–8 s budget). `/metrics` on delivery + ingest-serve; standalone metrics server for pace; Helm pace pod has scrape annotations + port. **Validated** by scraping real counters. (OTel distributed tracing + Grafana dashboards are the next layer.)
 - [ ] `P4-3` Cost controls: tier routing (cheap model for low-significance beats), GPU autoscaling, audio caching.
 - [ ] `P4-4` (Optional) Human-in-the-loop editing tooling.
 - [ ] `P4-5` (Optional) Visual/caption overlays.
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P4-2 · Observability: Prometheus metrics across the spine (events/beats counters, significance + per-beat delivery-age histograms), /metrics on delivery+ingest-serve, standalone for pace, Helm scrape annotations. Validated by scraping real counters.
 - 2026-06-27 · P3-3 · SDK packaged as a publishable npm module (exports map, types, README); npm pack produces a clean tarball.
 - 2026-06-27 · P3-4 · Self-host: spine+generation Dockerfiles (build+run validated) and a Helm chart (pace/generation/deliver/ingest-serve, ConfigMap, services, probes). helm lint clean; 8 manifests render+parse. make images / make helm-lint.
 - 2026-06-27 · P3-2 · Claude Messages API LLM backend behind the same interface; auto-factory prefers API→CLI→template. Mockable client, 5 unit tests (no key needed). 34 pytest green.

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/kunalkushwaha/commentary-studio/spine/internal/metrics"
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -29,6 +30,7 @@ func (s *Server) Handler() http.Handler {
 		fmt.Fprintln(w, "ok")
 	})
 	mux.HandleFunc("GET /streams/{id}/sse", s.handleSSE)
+	mux.Handle("GET /metrics", metrics.Handler())
 	return mux
 }
 

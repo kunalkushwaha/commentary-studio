@@ -16,9 +16,12 @@ spec:
       labels:
         {{- include "cs.selectorLabels" . | nindent 8 }}
         app.kubernetes.io/component: pace
-      {{- with .Values.podAnnotations }}
-      annotations: {{- toYaml . | nindent 8 }}
-      {{- end }}
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9095"
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
     spec:
       serviceAccountName: {{ include "cs.serviceAccountName" . }}
       containers:
@@ -26,6 +29,9 @@ spec:
           image: {{ include "cs.spineImage" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: ["pace"]
+          ports:
+            - name: metrics
+              containerPort: 9095
           envFrom:
             - configMapRef:
                 name: {{ include "cs.fullname" . }}-config

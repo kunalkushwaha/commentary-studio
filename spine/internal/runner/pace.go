@@ -8,6 +8,7 @@ import (
 
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/busio"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/config"
+	"github.com/kunalkushwaha/commentary-studio/spine/internal/metrics"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/pacer"
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/significance"
@@ -52,9 +53,10 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 		LatencyCeilMs:     uint32(cfg.LatencyCeilMs),
 	})
 	sched := pacer.NewScheduler(cfg.PacerMinGap, uint32(cfg.PacerPreemptMargin))
+	metrics.Serve(cfg.MetricsAddr)
 
-	log.Printf("pace: consuming %s -> %s (floor=%.2f gap=%s preemptMargin=%d)",
-		cfg.TopicEvents, cfg.TopicBeats, cfg.SignificanceFloor, cfg.PacerMinGap, cfg.PacerPreemptMargin)
+	log.Printf("pace: consuming %s -> %s (floor=%.2f gap=%s preemptMargin=%d, metrics %s)",
+		cfg.TopicEvents, cfg.TopicBeats, cfg.SignificanceFloor, cfg.PacerMinGap, cfg.PacerPreemptMargin, cfg.MetricsAddr)
 
 	var beats, belowFloor, dropped, preempted int
 	err = cons.Poll(ctx, func(rec busio.Record) error {
@@ -74,6 +76,7 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 			belowFloor++
 			return nil
 		}
+		metrics.Significance.Observe(req.Significance)
 
 		// Real-time pacing: decide whether this beat speaks now, barges in, or
 		// is dropped so we don't talk over the live action (design §8.5).
@@ -81,10 +84,12 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 		switch sched.Submit(req.StreamId, req.Priority, estDur, time.Now()) {
 		case pacer.Drop:
 			dropped++
+			metrics.BeatsDropped.Inc()
 			log.Printf("pace: drop %s (sig=%.2f) — channel busy with a higher beat", req.RequestId, req.Significance)
 			return nil
 		case pacer.Preempt:
 			preempted++
+			metrics.BeatsPreempted.Inc()
 			log.Printf("pace: PREEMPT for %s (sig=%.2f, %s)", req.RequestId, req.Significance, eventLabel(ev))
 		}
 
@@ -92,6 +97,7 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 			return err
 		}
 		beats++
+		metrics.BeatsEmitted.WithLabelValues(req.Tier.String()).Inc()
 		log.Printf("pace: beat %s tier=%s sig=%.2f (%s)",
 			req.RequestId, req.Tier, req.Significance, eventLabel(ev))
 		return nil
