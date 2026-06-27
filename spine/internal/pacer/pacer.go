@@ -34,6 +34,10 @@ type Options struct {
 	// Phase0SingleTier pins every beat to one intelligence tier (Light-AI) for
 	// Phase 0. P2 lets significance select across all four tiers.
 	Phase0SingleTier bool
+	// Latency budget bounds (the Broadcast 2–8 s default, design §9). The beat's
+	// budget interpolates between these by significance.
+	LatencyFloorMs uint32
+	LatencyCeilMs  uint32
 }
 
 // Pacer turns scored events into generation requests.
@@ -57,19 +61,40 @@ func (p *Pacer) Plan(ev *commentaryv1.Event, state map[string]float64, window []
 	}
 
 	req := &commentaryv1.GenerationRequest{
-		RequestId:    "beat:" + ev.EventId,
-		StreamId:     ev.StreamId,
-		Event:        ev,
-		Window:       window,
-		PersonaId:    p.opts.PersonaID,
-		Language:     p.opts.Language,
-		Tier:         p.tierFor(score),
-		Energy:       score, // energy tracks significance for Phase 0
-		Significance: score,
-		Priority:     uint32(score * 100),
-		PlayAfterTs:  timestamppb.Now(),
+		RequestId:       "beat:" + ev.EventId,
+		StreamId:        ev.StreamId,
+		Event:           ev,
+		Window:          window,
+		PersonaId:       p.opts.PersonaID,
+		Language:        p.opts.Language,
+		Tier:            p.tierFor(score),
+		Energy:          score, // energy tracks significance for Phase 0
+		Significance:    score,
+		Priority:        uint32(score * 100),
+		PlayAfterTs:     timestamppb.Now(),
+		LatencyBudgetMs: p.latencyBudget(score),
 	}
 	return req, true
+}
+
+// latencyBudget interpolates the per-beat budget between the configured floor
+// and ceiling by significance (design §9). Falls back to the Broadcast 2–8 s
+// band when unset.
+func (p *Pacer) latencyBudget(score float64) uint32 {
+	floor, ceil := p.opts.LatencyFloorMs, p.opts.LatencyCeilMs
+	if floor == 0 {
+		floor = 2000
+	}
+	if ceil <= floor {
+		ceil = 8000
+	}
+	if score < 0 {
+		score = 0
+	}
+	if score > 1 {
+		score = 1
+	}
+	return floor + uint32(float64(ceil-floor)*score)
 }
 
 // tierFor maps a significance score to an intelligence tier. In Phase 0 every

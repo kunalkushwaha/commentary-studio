@@ -49,6 +49,19 @@ func TestPlan_EmitsRequestForBoundary(t *testing.T) {
 	}
 }
 
+func TestPlan_LatencyBudgetScalesWithSignificance(t *testing.T) {
+	p := newPacer(0.15, true)
+	dot, _ := p.Plan(event("b1", "dot"), map[string]float64{"runs_required": 5}, nil) // ~0.25
+	wkt, _ := p.Plan(event("b2", "wicket"), nil, nil)                                 // 0.85
+	if !(wkt.LatencyBudgetMs > dot.LatencyBudgetMs) {
+		t.Errorf("marquee beat should get a bigger budget: wicket=%d dot=%d", wkt.LatencyBudgetMs, dot.LatencyBudgetMs)
+	}
+	// Within the Broadcast 2–8 s band.
+	if dot.LatencyBudgetMs < 2000 || wkt.LatencyBudgetMs > 8000 {
+		t.Errorf("budgets out of 2000–8000 band: dot=%d wicket=%d", dot.LatencyBudgetMs, wkt.LatencyBudgetMs)
+	}
+}
+
 func TestPlan_Phase0PinsLightAI(t *testing.T) {
 	p := newPacer(0.15, true)
 	req, _ := p.Plan(event("b1", "wicket"), nil, nil)

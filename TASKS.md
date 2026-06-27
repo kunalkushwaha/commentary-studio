@@ -107,15 +107,15 @@ Recommended order to break ground:
 - [x] `P1-SIG-3` One-dial wiring confirmed: significance → **tier** (`pacer.tierFor`, toggle `CS_SINGLE_TIER`), → **energy** (`energy=significance` in the request), → **latency budget** (`pacer.EstimateDuration` scales beat length with significance). Two views of the same dial (design §9).
 
 ### P1-LATENCY — Broadcast path
-- [ ] `P1-LATENCY-1` Hit the 2–8 s end-to-end target on the live path; per-stream configurable budget.
-- [ ] `P1-LATENCY-2` Let the scorer "spend" extra latency on marquee moments (rich 8 s beat) vs. sub-2 s template for dot balls.
+- [~] `P1-LATENCY-1` Per-beat latency **budget** carried on `GenerationRequest` (`latency_budget_ms`), config band `CS_LATENCY_FLOOR_MS`/`CEIL_MS` (Broadcast 2–8 s default); generation logs render time vs. budget and flags OVER-BUDGET. *Actually hitting 2–8 s with a real LLM needs the streaming Claude API (`claude -p` subprocess is ~5–10 s) — P3-2.*
+- [x] `P1-LATENCY-2` Scorer "spends" budget on marquee moments: `latencyBudgetMs` interpolates floor→ceil by significance (a wicket gets the full ~8 s, a dot ~2–3 s), mirroring `EstimateDuration`. Unit-tested.
 
 ### P1-VOICE — Audio realtime
 - [ ] `P1-VOICE-1` Streaming audio chunks + crossfade; natural rhythm with controlled silence. (design §8.8)
 - [ ] `P1-VOICE-2` Barge-in: cut a TTS utterance for a breaking event without sounding jarring. (risk §13)
 
 ### P1-PERSONA — Presets
-- [ ] `P1-PERSONA-1` A few persona presets (tone, energy curve, language, named-personality prompt, voice id).
+- [x] `P1-PERSONA-1` Persona presets in `generation/personas.py` (`neutral-en-anchor`, `excited-en-hype`, `excited-hi-anchor`): tone prompt, energy bias, language, voice id. Applied in `render()` (validated in the demo — `excited-en-hype` raised energy by its bias). Named-personality/cloning + per-persona energy curves are P2.
 
 ### P1-EXIT
 - [ ] `P1-EXIT-1` Define the "convincing" quality bar (open question #4 — rubric vs. blind A/B vs. gut). Record the method chosen.
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P1-LATENCY + P1-PERSONA · Per-beat latency_budget_ms (significance-scaled, 2–8s band) carried + render-time-vs-budget logging. Persona presets confirmed done. Tests green.
 - 2026-06-27 · P1-SIG-1/2/3 · Significance deepened: chase + death-overs modifiers, configurable weights/toggles (significance.Config), and confirmed sig→tier/energy/latency one-dial wiring (CS_SINGLE_TIER). Tests green.
 - 2026-06-27 · P1-PACER-1/2/3 · Real-time pacing scheduler: per-stream channel model, significance-scaled beat durations, min-gap, priority preemption/barge-in. 6 scheduler unit tests + e2e burst (emitted=3, preempted=2, dropped=3). Dedup via generation filter. Filler (P1-PACER-4) deferred.
 - 2026-06-27 · P1-FEED-1/2 · Provider-agnostic live push endpoint (spine ingest-serve): POST object/array/NDJSON → cs.events with cross-request dedup. Validated e2e.

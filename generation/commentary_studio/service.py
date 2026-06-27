@@ -101,8 +101,11 @@ class GenerationService:
                 beat = self.render(req)
                 producer.send(topic_out, key=beat.stream_id.encode(), value=beat.SerializeToString())
                 producer.flush()
-                log.info("beat %s rendered in %dms: %r",
-                         beat.beat_id, int((time.time() - t0) * 1000), beat.text)
+                took = int((time.time() - t0) * 1000)
+                budget = req.latency_budget_ms or 0
+                flag = " OVER-BUDGET" if budget and took > budget else ""
+                log.info("beat %s rendered in %dms (budget %dms)%s: %r",
+                         beat.beat_id, took, budget, flag, beat.text)
         finally:
             consumer.close()
             producer.close()
