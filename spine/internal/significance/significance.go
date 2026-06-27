@@ -23,12 +23,22 @@ type Config struct {
 func DefaultConfig() Config {
 	return Config{
 		BaseByTag: map[string]float64{
+			// cricket
 			"wicket":   0.85,
 			"six":      0.60,
 			"four":     0.50,
 			"boundary": 0.45, // fallback if four/six not tagged
 			"extras":   0.20,
 			"dot":      0.10,
+			// football
+			"goal":        0.92,
+			"penalty":     0.88,
+			"red_card":    0.82,
+			"save":        0.55,
+			"yellow_card": 0.45,
+			"shot":        0.45,
+			"whistle":     0.60,
+			"corner":      0.30,
 		},
 		GenericBase:  0.20,
 		Chase:        true,
@@ -84,6 +94,9 @@ func (s *Scorer) Score(ev *commentaryv1.Event, state map[string]float64) float64
 	if s.cfg.DeathOvers {
 		score += deathOversModifier(state, s.cfg.DeathOversAt)
 	}
+	// Football: late-game minutes raise the stakes (keys off "minute", a no-op
+	// for cricket state which has no such field).
+	score += lateGameModifier(state)
 	return clamp01(score)
 }
 
@@ -114,6 +127,15 @@ func deathOversModifier(state map[string]float64, deathAt float64) float64 {
 	}
 	// Ramp from +0.04 at the start of death overs toward +0.10 at the very end.
 	return 0.04 + 0.06*clamp01((over-deathAt)/4.0)
+}
+
+// lateGameModifier adds up to +0.08 in the closing minutes of a football match.
+func lateGameModifier(state map[string]float64) float64 {
+	minute, ok := state["minute"]
+	if !ok || minute < 80 {
+		return 0
+	}
+	return 0.04 + 0.04*clamp01((minute-80)/15.0)
 }
 
 func clamp01(f float64) float64 {

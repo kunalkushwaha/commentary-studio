@@ -1,0 +1,5 @@
+{"match_id":"ucl-final","minute":78,"second":0,"type":"shot","team":"Arsenal","player":"B Saka","home_team":"Arsenal","away_team":"Chelsea","home_score":1,"away_score":1}
+{"match_id":"ucl-final","minute":82,"second":30,"type":"goal","team":"Arsenal","player":"B Saka","assist_by":"M Odegaard","home_team":"Arsenal","away_team":"Chelsea","home_score":2,"away_score":1}
+{"match_id":"ucl-final","minute":85,"second":10,"type":"red_card","team":"Chelsea","player":"R James","home_team":"Arsenal","away_team":"Chelsea","home_score":2,"away_score":1}
+{"match_id":"ucl-final","minute":89,"second":45,"type":"penalty_goal","team":"Chelsea","player":"C Palmer","home_team":"Arsenal","away_team":"Chelsea","home_score":2,"away_score":2}
+{"match_id":"ucl-final","minute":90,"second":0,"type":"fulltime","team":"","player":"","home_team":"Arsenal","away_team":"Chelsea","home_score":2,"away_score":2}

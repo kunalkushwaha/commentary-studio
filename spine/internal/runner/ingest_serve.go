@@ -33,10 +33,10 @@ func IngestServe(ctx context.Context, cfg config.Config, args []string) error {
 	}
 	defer prod.Close()
 
-	reg := adapter.NewRegistry(adapter.NewCricketAdapter())
+	reg := adapter.NewRegistry(adapter.NewCricketAdapter(), adapter.NewFootballAdapter())
 	// One Ingestor per domain so dedup state (per match) persists across requests.
 	ingestors := map[string]*ingest.Ingestor{}
-	for _, dom := range []string{"cricket"} {
+	for _, dom := range []string{"cricket", "football"} {
 		ingestors[dom] = ingest.New(reg.Get(dom), prod, cfg.TopicEvents)
 	}
 

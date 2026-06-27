@@ -111,8 +111,8 @@ Recommended order to break ground:
 - [x] `P1-LATENCY-2` Scorer "spends" budget on marquee moments: `latencyBudgetMs` interpolates floor→ceil by significance (a wicket gets the full ~8 s, a dot ~2–3 s), mirroring `EstimateDuration`. Unit-tested.
 
 ### P1-VOICE — Audio realtime
-- [ ] `P1-VOICE-1` Streaming audio chunks + crossfade; natural rhythm with controlled silence. (design §8.8)
-- [ ] `P1-VOICE-2` Barge-in: cut a TTS utterance for a breaking event without sounding jarring. (risk §13)
+- [ ] `P1-VOICE-1` Streaming audio chunks + crossfade; natural rhythm with controlled silence. (design §8.8) *(Deferred: needs a streaming TTS backend — CosyVoice2, P2-5. The batch tone/Kokoro backends emit complete WAVs.)*
+- [~] `P1-VOICE-2` Barge-in **decision** is implemented in the pacer scheduler (Preempt). The audio-layer cut/crossfade is deferred with P1-VOICE-1 (needs streaming TTS).
 
 ### P1-PERSONA — Presets
 - [x] `P1-PERSONA-1` Persona presets in `generation/personas.py` (`neutral-en-anchor`, `excited-en-hype`, `excited-hi-anchor`): tone prompt, energy bias, language, voice id. Applied in `render()` (validated in the demo — `excited-en-hype` raised energy by its bias). Named-personality/cloning + per-persona energy curves are P2.
@@ -125,7 +125,7 @@ Recommended order to break ground:
 
 ## Phase 2 — Breadth
 
-- [ ] `P2-1` Football adapter on the same canonical Event Model.
+- [x] `P2-1` Football adapter on the same canonical Event Model — **proves the domain-agnostic core.** `internal/adapter/football.go` (goal/card/shot/save/penalty → Event), football significance weights + late-game modifier, domain-dispatched fact extraction + templates in `generation/prompt.py`. Registered in both ingest paths. Unit-tested (Go + Python) + **validated e2e**: a football finish flowed through the *same* state→significance→pacer→generation→TTS→delivery pipeline (goal preempted a shot; proper football commentary out).
 - [ ] `P2-2` All four intelligence tiers (Template → Light-AI → Analytical+Historical → Full-LLM), auto-selected by significance with integrator overrides. (design §8.7)
 - [ ] `P2-3` Historical & Knowledge store: Postgres stats/records + pgvector (or Qdrant) semantic retrieval; planner/generator can query for enrichment facts. (design §8.6)
 - [ ] `P2-4` Any-language output on demand (no per-language build).
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P2-1 · **Football adapter — domain-agnostic core proven.** Football events flow through the same pipeline as cricket (adapter + scoring weights + templates only). Go+Python unit tests; e2e football finish produced football commentary with cross-domain preemption.
 - 2026-06-27 · P1-LATENCY + P1-PERSONA · Per-beat latency_budget_ms (significance-scaled, 2–8s band) carried + render-time-vs-budget logging. Persona presets confirmed done. Tests green.
 - 2026-06-27 · P1-SIG-1/2/3 · Significance deepened: chase + death-overs modifiers, configurable weights/toggles (significance.Config), and confirmed sig→tier/energy/latency one-dial wiring (CS_SINGLE_TIER). Tests green.
 - 2026-06-27 · P1-PACER-1/2/3 · Real-time pacing scheduler: per-stream channel model, significance-scaled beat durations, min-gap, priority preemption/barge-in. 6 scheduler unit tests + e2e burst (emitted=3, preempted=2, dropped=3). Dedup via generation filter. Filler (P1-PACER-4) deferred.

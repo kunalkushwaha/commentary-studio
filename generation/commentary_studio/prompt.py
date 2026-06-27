@@ -5,6 +5,10 @@ persona, the target language, and the energy level. Crucially it also extracts
 the set of *grounded facts* (and the numbers within them) so the style/safety
 filter can reject anything the model invents (design §13 — no hallucinated
 stats).
+
+The reasoning core is domain-agnostic: `extract_facts` / `template_line`
+dispatch on `event.domain`, so a new sport is a new fact builder, not a new
+pipeline.
 """
 from __future__ import annotations
 
@@ -17,7 +21,16 @@ from . import personas
 
 @dataclass
 class Facts:
-    """The only facts a beat is allowed to state."""
+    """The grounded facts a beat is allowed to state, plus the deterministic
+    scaffold line and the bullet facts handed to the LLM. Cricket-specific
+    fields are populated only for cricket events."""
+    domain: str = "cricket"
+    allowed_numbers: set[int] = field(default_factory=set)
+    template: str = ""          # deterministic, grounded fallback line
+    prompt_lines: list[str] = field(default_factory=list)
+    tags: list[str] = field(default_factory=list)
+
+    # cricket-specific (kept for convenience/tests)
     batter: str = ""
     bowler: str = ""
     runs: int = 0
@@ -28,8 +41,6 @@ class Facts:
     wickets: int = 0
     over: str = ""
     runs_required: int | None = None
-    tags: list[str] = field(default_factory=list)
-    allowed_numbers: set[int] = field(default_factory=set)
 
 
 def _num(struct, key: str, default: float = 0.0) -> float:
@@ -42,72 +53,26 @@ def _str(struct, key: str) -> str:
     return f.string_value if f is not None else ""
 
 
-def extract_facts(ev: event_pb2.Event) -> Facts:
-    batter = bowler = ""
+def _actor(ev: event_pb2.Event, role: str) -> str:
     for a in ev.actors:
-        if a.role == "batter":
-            batter = a.display_name or a.id
-        elif a.role == "bowler":
-            bowler = a.display_name or a.id
+        if a.role == role:
+            return a.display_name or a.id
+    return ""
 
-    runs = int(_num(ev.payload, "runs_batter"))
-    extras = int(_num(ev.payload, "runs_extras"))
-    score = int(_num(ev.state_delta, "team_score"))
-    wickets = int(_num(ev.state_delta, "wickets"))
-    over_val = _num(ev.state_delta, "over")
-    over = f"{over_val:.1f}"
 
-    req = None
-    if "runs_required" in ev.state_delta.fields:
-        req = int(_num(ev.state_delta, "runs_required"))
+# --------------------------------------------------------------------------
+# Dispatch
+# --------------------------------------------------------------------------
 
-    # Numbers the beat is allowed to mention (guards hallucinated stats). These
-    # are every figure grounded in the event/state — including the over number
-    # and the chase target — so the filter doesn't reject legitimate facts.
-    allowed = {runs, extras, score, wickets, int(over_val)}
-    if req is not None:
-        allowed.add(req)
-    if "target" in ev.state_delta.fields:
-        allowed.add(int(_num(ev.state_delta, "target")))
-    allowed.discard(0)  # 0 is ambient; don't over-constrain
-
-    return Facts(
-        batter=batter, bowler=bowler, runs=runs, extras=extras,
-        shot=_str(ev.payload, "shot"), wicket_kind=_str(ev.payload, "wicket_kind"),
-        team_score=score, wickets=wickets, over=over, runs_required=req,
-        tags=list(ev.tags), allowed_numbers=allowed,
-    )
+def extract_facts(ev: event_pb2.Event) -> Facts:
+    if ev.domain == "football":
+        return _football_facts(ev)
+    return _cricket_facts(ev)
 
 
 def template_line(facts: Facts) -> str:
-    """Deterministic Light-AI scaffold — also the no-network fallback line."""
-    b, bow = facts.batter or "The batter", facts.bowler or "the bowler"
-    if facts.wicket_kind:
-        return f"WICKET! {b} departs, {facts.wicket_kind} off {bow}. {facts.team_score} for {facts.wickets}."
-    if facts.runs == 6:
-        shot = f" with a {facts.shot}" if facts.shot else ""
-        return f"SIX! {b} launches {bow}{shot} — {facts.team_score} for {facts.wickets}."
-    if facts.runs == 4:
-        shot = f" with a {facts.shot}" if facts.shot else ""
-        return f"FOUR! {b} finds the boundary{shot} off {bow} — {facts.team_score} for {facts.wickets}."
-    if facts.runs == 0 and facts.extras == 0:
-        return f"Dot ball. {bow} keeps {b} quiet."
-    plural = "run" if facts.runs == 1 else "runs"
-    return f"{b} takes {facts.runs} {plural} off {bow}. {facts.team_score} for {facts.wickets}."
-
-
-def window_summary(window) -> str:
-    """One-liner recap of recent events for context + dedup (most recent last)."""
-    parts = []
-    for ev in window[-4:]:
-        f = extract_facts(ev)
-        if f.wicket_kind:
-            parts.append("wicket")
-        elif f.runs in (4, 6):
-            parts.append(f"{f.runs}")
-        else:
-            parts.append(f"{f.runs}")
-    return " ".join(parts)
+    """Deterministic scaffold — also the no-network fallback line."""
+    return facts.template
 
 
 def build_prompt(req: beat_pb2.GenerationRequest) -> tuple[str, Facts]:
@@ -116,24 +81,135 @@ def build_prompt(req: beat_pb2.GenerationRequest) -> tuple[str, Facts]:
     facts = extract_facts(req.event)
     energy = max(0.0, min(1.0, req.energy + persona.energy_bias))
     energy_word = "very high" if energy > 0.75 else "high" if energy > 0.5 else "measured"
+    recent = _window_summary(list(req.window))
 
-    recent = window_summary(list(req.window))
-    fact_lines = [
-        f"- batter: {facts.batter}",
-        f"- bowler: {facts.bowler}",
-        f"- outcome: {'wicket (' + facts.wicket_kind + ')' if facts.wicket_kind else str(facts.runs) + ' run(s)'}",
-        f"- shot: {facts.shot or 'n/a'}",
-        f"- score: {facts.team_score}/{facts.wickets} after over {facts.over}",
-    ]
-    if facts.runs_required is not None:
-        fact_lines.append(f"- runs required: {facts.runs_required}")
-
+    sport = "football" if facts.domain == "football" else "cricket"
     prompt = (
-        f"You are {persona.tone}. Call this single cricket moment in "
+        f"You are {persona.tone}. Call this single {sport} moment in "
         f"{req.language}, with {energy_word} energy, in ONE short sentence.\n"
         f"State ONLY these facts — invent nothing, especially no numbers:\n"
-        + "\n".join(fact_lines)
-        + (f"\nRecent balls: {recent}.\n" if recent else "\n")
-        + "Do not repeat phrasing from recent balls. Output only the line."
+        + "\n".join(facts.prompt_lines)
+        + (f"\nRecent: {recent}.\n" if recent else "\n")
+        + "Do not repeat phrasing from recent moments. Output only the line."
     )
     return prompt, facts
+
+
+def _window_summary(window) -> str:
+    parts = []
+    for ev in window[-4:]:
+        f = extract_facts(ev)
+        if f.domain == "football":
+            parts.append(ev.type)
+        elif f.wicket_kind:
+            parts.append("wicket")
+        else:
+            parts.append(str(f.runs))
+    return " ".join(parts)
+
+
+# --------------------------------------------------------------------------
+# Cricket
+# --------------------------------------------------------------------------
+
+def _cricket_facts(ev: event_pb2.Event) -> Facts:
+    runs = int(_num(ev.payload, "runs_batter"))
+    extras = int(_num(ev.payload, "runs_extras"))
+    score = int(_num(ev.state_delta, "team_score"))
+    wickets = int(_num(ev.state_delta, "wickets"))
+    over_val = _num(ev.state_delta, "over")
+    req = int(_num(ev.state_delta, "runs_required")) if "runs_required" in ev.state_delta.fields else None
+
+    allowed = {runs, extras, score, wickets, int(over_val)}
+    if req is not None:
+        allowed.add(req)
+    if "target" in ev.state_delta.fields:
+        allowed.add(int(_num(ev.state_delta, "target")))
+    allowed.discard(0)
+
+    f = Facts(
+        domain="cricket", allowed_numbers=allowed, tags=list(ev.tags),
+        batter=_actor(ev, "batter"), bowler=_actor(ev, "bowler"),
+        runs=runs, extras=extras, shot=_str(ev.payload, "shot"),
+        wicket_kind=_str(ev.payload, "wicket_kind"),
+        team_score=score, wickets=wickets, over=f"{over_val:.1f}", runs_required=req,
+    )
+    f.template = _cricket_template(f)
+    f.prompt_lines = [
+        f"- batter: {f.batter}",
+        f"- bowler: {f.bowler}",
+        f"- outcome: {'wicket (' + f.wicket_kind + ')' if f.wicket_kind else str(f.runs) + ' run(s)'}",
+        f"- shot: {f.shot or 'n/a'}",
+        f"- score: {f.team_score}/{f.wickets} after over {f.over}",
+    ]
+    if f.runs_required is not None:
+        f.prompt_lines.append(f"- runs required: {f.runs_required}")
+    return f
+
+
+def _cricket_template(f: Facts) -> str:
+    b, bow = f.batter or "The batter", f.bowler or "the bowler"
+    if f.wicket_kind:
+        return f"WICKET! {b} departs, {f.wicket_kind} off {bow}. {f.team_score} for {f.wickets}."
+    if f.runs == 6:
+        shot = f" with a {f.shot}" if f.shot else ""
+        return f"SIX! {b} launches {bow}{shot} — {f.team_score} for {f.wickets}."
+    if f.runs == 4:
+        shot = f" with a {f.shot}" if f.shot else ""
+        return f"FOUR! {b} finds the boundary{shot} off {bow} — {f.team_score} for {f.wickets}."
+    if f.runs == 0 and f.extras == 0:
+        return f"Dot ball. {bow} keeps {b} quiet."
+    plural = "run" if f.runs == 1 else "runs"
+    return f"{b} takes {f.runs} {plural} off {bow}. {f.team_score} for {f.wickets}."
+
+
+# --------------------------------------------------------------------------
+# Football
+# --------------------------------------------------------------------------
+
+def _football_facts(ev: event_pb2.Event) -> Facts:
+    home = int(_num(ev.state_delta, "home_score"))
+    away = int(_num(ev.state_delta, "away_score"))
+    minute = int(_num(ev.state_delta, "minute"))
+    player = _actor(ev, "scorer") or _actor(ev, "shooter") or _actor(ev, "booked") or _actor(ev, "player")
+    assist = _actor(ev, "assist")
+    team = _str(ev.payload, "team")
+    home_team = _str(ev.payload, "home_team")
+    away_team = _str(ev.payload, "away_team")
+
+    allowed = {home, away, minute}
+    allowed.discard(0)
+
+    f = Facts(domain="football", allowed_numbers=allowed, tags=list(ev.tags))
+    f.template = _football_template(ev.type, player, assist, team, home_team, away_team, home, away, minute)
+    score = f"{home_team} {home}-{away} {away_team}" if home_team else f"{home}-{away}"
+    lines = [
+        f"- event: {ev.type}",
+        f"- player: {player or 'n/a'}",
+        f"- team: {team or 'n/a'}",
+        f"- score: {score} at {minute}'",
+    ]
+    if assist:
+        lines.append(f"- assist: {assist}")
+    f.prompt_lines = lines
+    return f
+
+
+def _football_template(etype, player, assist, team, home_team, away_team, home, away, minute) -> str:
+    p = player or "A player"
+    score = f"{home_team} {home}, {away_team} {away}" if home_team else f"{home}-{away}"
+    if etype in ("goal", "penalty_goal"):
+        pen = "from the penalty spot " if etype == "penalty_goal" else ""
+        a = f", set up by {assist}" if assist else ""
+        return f"GOAL! {p} scores {pen}for {team}{a} — {score} in the {minute}'."
+    if etype == "red_card":
+        return f"RED CARD! {p} is sent off for {team} in the {minute}'."
+    if etype == "yellow_card":
+        return f"Yellow card shown to {p} ({team})."
+    if etype == "save":
+        return f"Big save to deny {p}!"
+    if etype == "shot":
+        return f"{p} has a go for {team} — off target."
+    if etype in ("fulltime", "halftime"):
+        return f"{'Full' if etype == 'fulltime' else 'Half'} time: {score}."
+    return f"{etype.replace('_', ' ')} for {team} in the {minute}'."

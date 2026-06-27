@@ -26,7 +26,7 @@ func Ingest(ctx context.Context, cfg config.Config, args []string) error {
 		return err
 	}
 
-	reg := adapter.NewRegistry(adapter.NewCricketAdapter())
+	reg := adapter.NewRegistry(adapter.NewCricketAdapter(), adapter.NewFootballAdapter())
 	ad := reg.Get(*domain)
 	if ad == nil {
 		return fmt.Errorf("no adapter for domain %q", *domain)
