@@ -23,15 +23,17 @@ class Qwen3TTS:
 
     name = "qwen3"
 
-    DEFAULT_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+    # 0.6B is the small, laptop-friendly checkpoint (1.7B is the bigger one).
+    DEFAULT_MODEL = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
 
-    # Persona voice id -> Qwen speaker (from the model's 10 preset speakers).
+    # Persona voice id -> Qwen speaker (Vivian, Serena, Uncle_Fu, Dylan, Eric,
+    # Ryan, Aiden, Ono_Anna, Sohee).
     _SPEAKER_MAP = {
         "af_heart": "Vivian",
         "am_adam": "Ryan",
         "hf_alpha": "Aiden",
     }
-    # Our emotional tone -> a natural-language instruct for Qwen's Voice Design.
+    # Our emotional tone -> a natural-language `instruct` (Qwen's emotion knob).
     _INSTRUCT = {
         "excited": "Speak with high excitement and rising energy, like a thrilling sports moment.",
         "dramatic": "Speak dramatically, with gravity and intensity.",
@@ -40,9 +42,10 @@ class Qwen3TTS:
         "neutral": "Speak in a clear, natural broadcast tone.",
     }
 
-    def __init__(self, model_id: str = DEFAULT_MODEL, device: str = "", model=None):
+    def __init__(self, model_id: str = DEFAULT_MODEL, device: str = "", model=None, language: str = "English"):
         self.model_id = model_id
         self.device = device
+        self.language = language
         self._model = model  # duck-typed Qwen3TTSModel
 
     @staticmethod
@@ -73,13 +76,16 @@ class Qwen3TTS:
         if self._model is None:
             return _silence()
         instruct = self._INSTRUCT.get(tone, self._INSTRUCT["neutral"])
-        # Prefer the Voice-Design (instruct) path for emotion; fall back to a
-        # preset speaker if this checkpoint only does custom-voice.
-        if hasattr(self._model, "generate_voice_design"):
-            wavs, sr = self._model.generate_voice_design(text=text, instruct=instruct)
-        else:
+        speaker = self._speaker(voice)
+        # Emotion is the `instruct` argument of generate_custom_voice; fall back
+        # to no instruct if this checkpoint doesn't accept it.
+        try:
             wavs, sr = self._model.generate_custom_voice(
-                text=text, language="English", speaker=self._speaker(voice)
+                text=text, language=self.language, speaker=speaker, instruct=instruct
+            )
+        except TypeError:
+            wavs, sr = self._model.generate_custom_voice(
+                text=text, language=self.language, speaker=speaker
             )
         return _to_audio(wavs, sr)
 
