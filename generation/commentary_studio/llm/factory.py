@@ -6,16 +6,20 @@ from .base import LLMProvider
 from .claude_api import ClaudeAPILLM
 from .claude_cli import ClaudeCLILLM
 from .gemini import GeminiLLM
+from .ollama import OllamaLLM
 from .template import TemplateLLM
 
 log = logging.getLogger(__name__)
 
 
-def build_llm(backend: str, *, cli_path: str = "claude", model: str = "") -> LLMProvider:
+def build_llm(
+    backend: str, *, cli_path: str = "claude", model: str = "",
+    ollama_model: str = "llama3.2:3b", ollama_host: str = "http://localhost:11434",
+) -> LLMProvider:
     """Construct an LLM backend by name.
 
-    "auto" prefers the production Claude API (when ANTHROPIC_API_KEY + SDK are
-    present), then the `claude -p` CLI, then the zero-dependency template.
+    "auto" prefers the production Claude API (key+SDK), then the `claude -p` CLI,
+    then a local Ollama model (free, offline), then the zero-dependency template.
     """
     if backend == "template":
         return TemplateLLM()
@@ -25,6 +29,8 @@ def build_llm(backend: str, *, cli_path: str = "claude", model: str = "") -> LLM
         return ClaudeAPILLM.build(model)
     if backend == "gemini":
         return GeminiLLM.build(model)
+    if backend == "ollama":
+        return OllamaLLM(ollama_model, ollama_host)
     if backend == "auto":
         if ClaudeAPILLM.available():
             log.info("llm: using claude_api backend")
@@ -32,6 +38,9 @@ def build_llm(backend: str, *, cli_path: str = "claude", model: str = "") -> LLM
         if ClaudeCLILLM.available(cli_path):
             log.info("llm: using claude_cli backend")
             return ClaudeCLILLM(cli_path, model)
-        log.info("llm: no Claude API/CLI available, using template backend")
+        if OllamaLLM.available(ollama_host):
+            log.info("llm: using local ollama backend (%s)", ollama_model)
+            return OllamaLLM(ollama_model, ollama_host)
+        log.info("llm: no Claude/Ollama available, using template backend")
         return TemplateLLM()
     raise ValueError(f"unknown LLM backend: {backend!r}")

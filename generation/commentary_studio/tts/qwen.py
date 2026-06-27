@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import io
 import logging
-import os
 import wave
 
 from .base import Audio
@@ -11,98 +10,104 @@ log = logging.getLogger(__name__)
 
 
 class Qwen3TTS:
-    """Qwen3-TTS backend (Alibaba DashScope) behind the same abstraction.
+    """Qwen3-TTS backend — **open-source, local** (Qwen/Qwen3-TTS-12Hz-1.7B,
+    via the `qwen-tts` package), behind the same abstraction.
 
-    Qwen3-TTS-Flash is expressive + multilingual, which suits emotional
-    commentary. It's a hosted API, so it needs DASHSCOPE_API_KEY + network and is
-    an explicit opt-in (the local default stays `say`/Kokoro). The HTTP client is
-    injectable so selection + tone→style + Audio wrapping are unit-testable
-    without a key; `build()` wires the real DashScope client.
-
-    NOTE: the exact DashScope call/voice ids should be confirmed against current
-    docs when a key is available — that detail lives only in `_DashScopeClient`.
+    Expressive + multilingual, with emotion control through a natural-language
+    instruct description (the Voice-Design path) — a great fit for emotional
+    commentary. It's a 1.7B PyTorch model: a GPU is recommended (vLLM has day-0
+    support); on Apple Silicon it falls back to MPS/CPU (slower). Explicit
+    opt-in; `auto` never selects it. The model object is injectable so the
+    speaker/instruct mapping and Audio wrapping are unit-testable without weights.
     """
 
     name = "qwen3"
 
-    # Map persona voice ids -> Qwen voice names (placeholders; set real ones).
-    _VOICE_MAP = {
-        "af_heart": "Cherry",
-        "am_adam": "Ethan",
-        "hf_alpha": "Dylan",
+    DEFAULT_MODEL = "Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice"
+
+    # Persona voice id -> Qwen speaker (from the model's 10 preset speakers).
+    _SPEAKER_MAP = {
+        "af_heart": "Vivian",
+        "am_adam": "Ryan",
+        "hf_alpha": "Aiden",
     }
-    # Tone -> a style/emotion hint the model can act on.
-    _STYLE = {
-        "excited": "excited and energetic",
-        "dramatic": "dramatic and intense",
-        "tense": "tense and urgent",
-        "disappointed": "disappointed and subdued",
-        "neutral": "natural broadcast tone",
+    # Our emotional tone -> a natural-language instruct for Qwen's Voice Design.
+    _INSTRUCT = {
+        "excited": "Speak with high excitement and rising energy, like a thrilling sports moment.",
+        "dramatic": "Speak dramatically, with gravity and intensity.",
+        "tense": "Speak with tense, urgent restraint.",
+        "disappointed": "Speak in a disappointed, deflated tone.",
+        "neutral": "Speak in a clear, natural broadcast tone.",
     }
 
-    def __init__(self, model: str, client=None):
-        self.model = model
-        self._client = client  # callable: (model, text, voice, style) -> (bytes, fmt, sr, dur_ms)
+    def __init__(self, model_id: str = DEFAULT_MODEL, device: str = "", model=None):
+        self.model_id = model_id
+        self.device = device
+        self._model = model  # duck-typed Qwen3TTSModel
 
     @staticmethod
     def available() -> bool:
         import importlib.util
 
-        return bool(os.environ.get("DASHSCOPE_API_KEY")) and (
-            importlib.util.find_spec("dashscope") is not None
-        )
+        return importlib.util.find_spec("qwen_tts") is not None
 
     @classmethod
-    def build(cls, model: str = "qwen3-tts-flash") -> "Qwen3TTS":
-        return cls(model, client=_DashScopeClient())
+    def build(cls, model_id: str = DEFAULT_MODEL) -> "Qwen3TTS":
+        import torch
+        from qwen_tts import Qwen3TTSModel
 
-    def _voice(self, voice: str) -> str:
-        return self._VOICE_MAP.get(voice, "Cherry")
+        if torch.cuda.is_available():
+            device, dtype = "cuda:0", torch.bfloat16
+        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            device, dtype = "mps", torch.float32  # Apple Silicon
+        else:
+            device, dtype = "cpu", torch.float32
+        log.info("qwen3-tts: loading %s on %s", model_id, device)
+        model = Qwen3TTSModel.from_pretrained(model_id, device_map=device, dtype=dtype)
+        return cls(model_id, device, model)
+
+    def _speaker(self, voice: str) -> str:
+        return self._SPEAKER_MAP.get(voice, "Vivian")
 
     def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:  # noqa: ARG002
-        if self._client is None:
-            # No client (e.g. misconfigured) — emit a tiny silence rather than crash.
-            return _silence(24000)
-        style = self._STYLE.get(tone, self._STYLE["neutral"])
-        data, fmt, sr, dur_ms = self._client(self.model, text, self._voice(voice), style)
-        if dur_ms <= 0 and fmt == "wav":
-            dur_ms = _wav_duration_ms(data)
-        return Audio(data=data, fmt=fmt, duration_ms=dur_ms, sample_rate=sr)
-
-
-class _DashScopeClient:
-    """Thin DashScope adapter. Best-effort; verify the call against live docs."""
-
-    def __call__(self, model, text, voice, style):  # pragma: no cover (needs a key)
-        import urllib.request
-
-        import dashscope
-
-        dashscope.api_key = os.environ["DASHSCOPE_API_KEY"]
-        resp = dashscope.audio.qwen_tts.SpeechSynthesizer.call(
-            model=model, text=text, voice=voice
-        )
-        audio = resp.output.audio
-        url = getattr(audio, "url", None)
-        if url:
-            data = urllib.request.urlopen(url).read()
+        if self._model is None:
+            return _silence()
+        instruct = self._INSTRUCT.get(tone, self._INSTRUCT["neutral"])
+        # Prefer the Voice-Design (instruct) path for emotion; fall back to a
+        # preset speaker if this checkpoint only does custom-voice.
+        if hasattr(self._model, "generate_voice_design"):
+            wavs, sr = self._model.generate_voice_design(text=text, instruct=instruct)
         else:
-            import base64
+            wavs, sr = self._model.generate_custom_voice(
+                text=text, language="English", speaker=self._speaker(voice)
+            )
+        return _to_audio(wavs, sr)
 
-            data = base64.b64decode(audio.data)
-        # Qwen TTS returns wav (24kHz) by default.
-        return data, "wav", 24000, 0
 
-
-def _wav_duration_ms(data: bytes) -> int:
+def _to_audio(wavs, sr: int) -> Audio:
+    # wavs: float samples (numpy array / torch tensor / list) in [-1, 1].
     try:
-        with wave.open(io.BytesIO(data), "rb") as w:
-            return int(w.getnframes() / w.getframerate() * 1000)
-    except Exception:  # noqa: BLE001
-        return 0
+        import numpy as np
+
+        samples = np.asarray(wavs, dtype="float32").flatten()
+        pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2").tobytes()
+        n = len(samples)
+    except Exception:  # noqa: BLE001  (no numpy — best effort)
+        import struct
+
+        flat = list(wavs)
+        pcm = b"".join(struct.pack("<h", max(-32767, min(32767, int(x * 32767)))) for x in flat)
+        n = len(flat)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm)
+    return Audio(data=out.getvalue(), fmt="wav", duration_ms=int(n / sr * 1000), sample_rate=sr)
 
 
-def _silence(sr: int) -> Audio:
+def _silence(sr: int = 24000) -> Audio:
     out = io.BytesIO()
     with wave.open(out, "wb") as w:
         w.setnchannels(1)

@@ -21,7 +21,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = Config.load()
 
-    llm = build_llm(cfg.llm_backend, cli_path=cfg.claude_cli_path, model=cfg.claude_model)
+    llm = build_llm(
+        cfg.llm_backend, cli_path=cfg.claude_cli_path, model=cfg.claude_model,
+        ollama_model=cfg.ollama_model, ollama_host=cfg.ollama_host,
+    )
     tts = build_tts(cfg.tts_backend, sample_rate=cfg.tts_sample_rate)
     store = ObjectStore(
         cfg.s3_endpoint, cfg.s3_access_key, cfg.s3_secret_key, cfg.s3_bucket, cfg.s3_secure

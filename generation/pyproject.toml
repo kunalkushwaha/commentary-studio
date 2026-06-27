@@ -19,7 +19,7 @@ dev = [
 kokoro = ["kokoro>=0.9", "soundfile", "numpy"]
 cosyvoice = ["numpy"]   # plus the CosyVoice2 model + repo (GPU)
 f5 = ["numpy"]          # plus f5-tts + model weights (GPU)
-qwen = ["dashscope>=1.20"]  # Qwen3-TTS hosted API (needs DASHSCOPE_API_KEY)
+qwen = ["qwen-tts", "torch", "numpy"]  # Qwen3-TTS open weights (local, GPU recommended)
 # Production LLM backends (need API keys).
 api = ["anthropic>=0.40"]
 gemini = ["google-genai>=0.3"]
