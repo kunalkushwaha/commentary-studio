@@ -122,11 +122,13 @@ def filler_line(ev: event_pb2.Event) -> str:
     return f"A quiet passage of play — the score ticks along at {score} for {wkts}."
 
 
-def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None, tier=None) -> tuple[str, Facts]:
+def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None, tier=None, target_words=0) -> tuple[str, Facts]:
     """Build the LLM prompt and return it with the grounded facts. `enrichment`
     is an optional list of retrieved Facts (knowledge.Fact) the beat may cite;
     their numbers are added to the allowed set so the filter still guards them.
-    `tier` shapes how much the prompt asks for (the intelligence tier, P2-2)."""
+    `tier` shapes how much the prompt asks for (the intelligence tier, P2-2).
+    `target_words` (>0) requests a longer, multi-sentence call of about that many
+    words instead of a single short sentence."""
     persona = personas.get(req.persona_id)
     facts = extract_facts(req.event)
     energy = max(0.0, min(1.0, req.energy + persona.energy_bias))
@@ -160,8 +162,14 @@ def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None, tier=None) ->
     arc = ""
     length = "ONE short sentence"
     if tier == beat_pb2.INTELLIGENCE_TIER_FULL_LLM:
-        arc = " You may reference the momentum and how this moment fits the match."
+        arc = " Reference the momentum and how this moment fits the match."
         length = "one or two vivid sentences"
+    # A target word count requests richer, broadcast-style commentary — paint the
+    # scene and the stakes, not just the bare fact.
+    if target_words and target_words > 0:
+        arc = (" Paint the scene and the stakes like a live broadcaster — the shot,"
+               " the bowler's reaction, the state of the contest.")
+        length = f"about {target_words} words across 2 to 4 vivid sentences"
 
     sport = "football" if facts.domain == "football" else "cricket"
     prompt = (

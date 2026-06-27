@@ -29,12 +29,23 @@ def _clamp01(x: float) -> float:
 
 
 class GenerationService:
-    def __init__(self, llm: LLMProvider, tts: TTSProvider, filt: Filter, store: ObjectStore, knowledge=None):
+    def __init__(self, llm: LLMProvider, tts: TTSProvider, filt: Filter, store: ObjectStore,
+                 knowledge=None, target_words: int = 0):
         self.llm = llm
         self.tts = tts
         self.filt = filt
         self.store = store
         self.knowledge = knowledge  # optional KnowledgeStore for enrichment
+        # Base length for LLM commentary; scaled up for richer tiers. 0 = the
+        # classic one-liner. Only the LLM tiers honor it (template stays terse).
+        self.target_words = target_words
+
+    # Richer tiers earn proportionally longer commentary.
+    _TIER_WORD_SCALE = {
+        beat_pb2.INTELLIGENCE_TIER_LIGHT_AI: 0.7,
+        beat_pb2.INTELLIGENCE_TIER_ANALYTICAL_HISTORICAL: 1.0,
+        beat_pb2.INTELLIGENCE_TIER_FULL_LLM: 1.3,
+    }
 
     def render(self, req: beat_pb2.GenerationRequest) -> beat_pb2.Beat:
         """Produce a fully rendered Beat, with depth set by the intelligence
@@ -46,15 +57,18 @@ class GenerationService:
             beat_pb2.INTELLIGENCE_TIER_FULL_LLM,
         )
         enrichment = self._enrich(req) if analytical else []
-        prompt, facts = build_prompt(req, enrichment=enrichment, tier=tier)
+        words = int(self.target_words * self._TIER_WORD_SCALE.get(tier, 1.0)) if self.target_words else 0
+        prompt, facts = build_prompt(req, enrichment=enrichment, tier=tier, target_words=words)
         persona = personas.get(req.persona_id)
         fallback = template_line(facts)
 
         if tier == beat_pb2.INTELLIGENCE_TIER_TEMPLATE:
             text = fallback  # deterministic, no model call — fastest/cheapest
         else:
+            # Give the model headroom for longer commentary (~1.6 tokens/word).
+            max_tokens = max(120, int(words * 3)) if words else 120
             text = self.llm.generate(
-                prompt, GenerateOptions(language=req.language, fallback=fallback)
+                prompt, GenerateOptions(language=req.language, max_tokens=max_tokens, fallback=fallback)
             )
         ok, reason = self.filt.check(req.stream_id, text, facts)
         if not ok:

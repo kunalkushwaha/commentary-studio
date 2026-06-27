@@ -38,7 +38,10 @@ def main() -> None:
         except Exception as e:  # noqa: BLE001
             log.warning("enrichment disabled (%s)", e)
 
-    svc = GenerationService(llm, tts, Filter(), store, knowledge=knowledge)
+    svc = GenerationService(
+        llm, tts, Filter(max_chars=cfg.filter_max_chars), store,
+        knowledge=knowledge, target_words=cfg.beat_target_words,
+    )
     svc.run(cfg.kafka_brokers, cfg.topic_beats, cfg.topic_beats_rendered, cfg.consumer_group)
 
 

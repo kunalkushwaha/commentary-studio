@@ -24,15 +24,16 @@ _BANNED = {"damn", "hell"}  # placeholder safety list; real policy is later
 class Filter:
     """Stateful per-stream filter (holds recent beats for dedup)."""
 
-    def __init__(self, dedup_window: int = 8):
+    def __init__(self, dedup_window: int = 8, max_chars: int = _MAX_CHARS):
         self._recent: dict[str, deque[str]] = defaultdict(lambda: deque(maxlen=dedup_window))
+        self._max_chars = max_chars
 
     def check(self, stream_id: str, text: str, facts: Facts) -> tuple[bool, str]:
         """Return (ok, reason). reason is empty when ok."""
         text = text.strip()
         if not text:
             return False, "empty"
-        if len(text) > _MAX_CHARS:
+        if len(text) > self._max_chars:
             return False, "too_long"
 
         for n in _ungrounded_numbers(text, facts.allowed_numbers):

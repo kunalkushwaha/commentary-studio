@@ -30,6 +30,12 @@ class Config:
     ollama_model: str = _env("CS_OLLAMA_MODEL", "llama3.2:3b")
     ollama_host: str = _env("CS_OLLAMA_HOST", "http://localhost:11434")
 
+    # Commentary length. 0 = classic one-liner; >0 requests richer multi-sentence
+    # commentary of ~N words (scaled up for marquee tiers). filter_max_chars must
+    # leave room (~6 chars/word) or long beats get rejected as too_long.
+    beat_target_words: int = int(_env("CS_BEAT_TARGET_WORDS", "0"))
+    filter_max_chars: int = int(_env("CS_FILTER_MAX_CHARS", "240"))
+
     # TTS backend: "auto" picks kokoro if installed else tone.
     tts_backend: str = _env("CS_TTS_BACKEND", "auto")
     tts_sample_rate: int = int(_env("CS_TTS_SAMPLE_RATE", "24000"))
