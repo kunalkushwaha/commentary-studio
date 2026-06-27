@@ -28,12 +28,17 @@ class Filter:
         self._recent: dict[str, deque[str]] = defaultdict(lambda: deque(maxlen=dedup_window))
         self._max_chars = max_chars
 
-    def check(self, stream_id: str, text: str, facts: Facts) -> tuple[bool, str]:
-        """Return (ok, reason). reason is empty when ok."""
+    def check(self, stream_id: str, text: str, facts: Facts,
+              max_chars: int = 0) -> tuple[bool, str]:
+        """Return (ok, reason). reason is empty when ok. `max_chars` (>0)
+        overrides the default length cap for this beat — richer tiers ask the
+        LLM for multi-sentence commentary, so the cap must scale with the
+        requested word budget instead of guillotining it to a one-liner."""
         text = text.strip()
         if not text:
             return False, "empty"
-        if len(text) > self._max_chars:
+        cap = max_chars if max_chars > 0 else self._max_chars
+        if len(text) > cap:
             return False, "too_long"
 
         for n in _ungrounded_numbers(text, facts.allowed_numbers):

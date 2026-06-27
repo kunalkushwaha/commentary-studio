@@ -70,7 +70,10 @@ class GenerationService:
             text = self.llm.generate(
                 prompt, GenerateOptions(language=req.language, max_tokens=max_tokens, fallback=fallback)
             )
-        ok, reason = self.filt.check(req.stream_id, text, facts)
+        # Scale the length cap to the requested word budget (~8 chars/word with
+        # headroom) so richer multi-sentence beats aren't rejected as too_long.
+        max_chars = int(words * 8) if words else 0
+        ok, reason = self.filt.check(req.stream_id, text, facts, max_chars=max_chars)
         if not ok:
             log.info("filter rejected (%s); using grounded fallback", reason)
             text = fallback

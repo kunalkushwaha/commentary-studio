@@ -56,9 +56,10 @@ def test_long_commentary_passes_with_raised_cap():
     assert "six" in beat.text.lower()    # the model's words, not the template fallback
 
 
-def test_long_commentary_rejected_under_default_cap():
-    # With the default cap it's too_long -> falls back to the grounded one-liner.
-    svc = GenerationService(WordyLLM(), ToneTTS(), Filter(), _NoStore(), target_words=60)
+def test_long_output_rejected_when_no_word_budget():
+    # target_words=0 -> a one-liner was requested, so the default cap applies and
+    # an over-long model output is rejected, falling back to the grounded line.
+    svc = GenerationService(WordyLLM(), ToneTTS(), Filter(), _NoStore(), target_words=0)
     beat = svc.render(_req())
     assert beat.text.startswith("SIX!")  # template fallback (short)
 
