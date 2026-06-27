@@ -22,7 +22,7 @@ def main() -> None:
     cfg = Config.load()
 
     llm = build_llm(
-        cfg.llm_backend, cli_path=cfg.claude_cli_path, model=cfg.claude_model,
+        cfg.llm_backend, cli_path=cfg.claude_cli_path, model=cfg.claude_model, cli_timeout=cfg.claude_cli_timeout,
         ollama_model=cfg.ollama_model, ollama_host=cfg.ollama_host,
     )
     tts = build_tts(cfg.tts_backend, sample_rate=cfg.tts_sample_rate)

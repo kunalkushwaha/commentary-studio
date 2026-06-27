@@ -27,6 +27,7 @@ class Config:
     llm_backend: str = _env("CS_LLM_BACKEND", "auto")
     claude_cli_path: str = _env("CS_CLAUDE_CLI", "claude")
     claude_model: str = _env("CS_CLAUDE_MODEL", "claude-haiku-4-5-20251001")
+    claude_cli_timeout: float = float(_env("CS_CLAUDE_CLI_TIMEOUT", "90"))
     ollama_model: str = _env("CS_OLLAMA_MODEL", "llama3.2:3b")
     ollama_host: str = _env("CS_OLLAMA_HOST", "http://localhost:11434")
 

@@ -31,3 +31,9 @@ def test_ollama_falls_back_on_error():
 def test_ollama_empty_response_falls_back():
     llm = OllamaLLM("m", post=lambda u, b: {"response": "  "})
     assert llm.generate("p", GenerateOptions(fallback="grounded")) == "grounded"
+
+
+def test_claude_cli_timeout_is_configurable():
+    from commentary_studio.llm.claude_cli import ClaudeCLILLM
+    assert ClaudeCLILLM("claude", "", timeout=120.0).timeout == 120.0
+    assert ClaudeCLILLM("claude").timeout == 90.0  # sensible default for longer beats

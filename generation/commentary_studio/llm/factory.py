@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 
 
 def build_llm(
-    backend: str, *, cli_path: str = "claude", model: str = "",
+    backend: str, *, cli_path: str = "claude", model: str = "", cli_timeout: float = 90.0,
     ollama_model: str = "llama3.2:3b", ollama_host: str = "http://localhost:11434",
 ) -> LLMProvider:
     """Construct an LLM backend by name.
@@ -24,7 +24,7 @@ def build_llm(
     if backend == "template":
         return TemplateLLM()
     if backend == "claude_cli":
-        return ClaudeCLILLM(cli_path, model)
+        return ClaudeCLILLM(cli_path, model, cli_timeout)
     if backend == "claude_api":
         return ClaudeAPILLM.build(model)
     if backend == "gemini":
@@ -37,7 +37,7 @@ def build_llm(
             return ClaudeAPILLM.build(model)
         if ClaudeCLILLM.available(cli_path):
             log.info("llm: using claude_cli backend")
-            return ClaudeCLILLM(cli_path, model)
+            return ClaudeCLILLM(cli_path, model, cli_timeout)
         if OllamaLLM.available(ollama_host):
             log.info("llm: using local ollama backend (%s)", ollama_model)
             return OllamaLLM(ollama_model, ollama_host)

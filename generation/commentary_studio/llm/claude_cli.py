@@ -21,9 +21,13 @@ class ClaudeCLILLM:
 
     name = "claude_cli"
 
-    def __init__(self, cli_path: str = "claude", model: str = ""):
+    def __init__(self, cli_path: str = "claude", model: str = "", timeout: float = 90.0):
         self.cli_path = cli_path
         self.model = model
+        # Longer commentary takes the CLI longer to return; the cap must allow
+        # for it or marquee beats (which request more words) time out and fall
+        # back to the one-liner. The streaming API (P3-2) removes this entirely.
+        self.timeout = timeout
 
     @staticmethod
     def available(cli_path: str = "claude") -> bool:
@@ -35,7 +39,7 @@ class ClaudeCLILLM:
             cmd += ["--model", self.model]
         try:
             out = subprocess.run(
-                cmd, capture_output=True, text=True, timeout=30, check=True
+                cmd, capture_output=True, text=True, timeout=self.timeout, check=True
             )
             text = out.stdout.strip()
             return text or opts.fallback.strip()
