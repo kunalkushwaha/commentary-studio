@@ -66,6 +66,7 @@ def test_template_llm_returns_grounded_fallback():
 def test_auto_factory_falls_back_to_template(monkeypatch):
     monkeypatch.setattr("commentary_studio.llm.claude_api.ClaudeAPILLM.available", staticmethod(lambda *_: False))
     monkeypatch.setattr("commentary_studio.llm.claude_cli.ClaudeCLILLM.available", staticmethod(lambda *_: False))
+    monkeypatch.setattr("commentary_studio.llm.ollama.OllamaLLM.available", staticmethod(lambda *_: False))
     assert build_llm("auto").name == "template"
 
 
