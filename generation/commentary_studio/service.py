@@ -17,7 +17,7 @@ from google.protobuf.timestamp_pb2 import Timestamp
 from . import personas
 from .filter import Filter
 from .llm.base import GenerateOptions, LLMProvider
-from .prompt import build_prompt, template_line
+from .prompt import build_prompt, classify_tone, template_line
 from .storage import ObjectStore
 from .tts.base import TTSProvider
 
@@ -65,7 +65,8 @@ class GenerationService:
         self.filt.remember(req.stream_id, text)
 
         emotion = _clamp01(req.energy + persona.energy_bias)
-        audio_ref, audio_duration_ms, audio_fmt = self._voice(req, text, persona.voice, emotion)
+        tone = classify_tone(req.event)
+        audio_ref, audio_duration_ms, audio_fmt = self._voice(req, text, persona.voice, emotion, tone)
 
         now = Timestamp()
         now.GetCurrentTime()
@@ -87,12 +88,14 @@ class GenerationService:
             play_after_ts=req.play_after_ts,
         )
 
-    def _voice(self, req, text, voice, emotion) -> tuple[str, int, str]:
+    def _voice(self, req, text, voice, emotion, tone="neutral") -> tuple[str, int, str]:
         """Synthesize (or reuse cached) audio. Returns (ref, duration_ms, fmt)."""
-        synth = lambda: self.tts.synthesize(text, voice, emotion)  # noqa: E731
+        synth = lambda: self.tts.synthesize(text, voice, emotion, tone)  # noqa: E731
         cache = getattr(self.store, "cached_audio", None)
         if cache:
-            return cache(text, voice, req.language, synth, variant=self.tts.name)
+            # Tone + intensity are part of the audio, so part of the cache key.
+            variant = f"{self.tts.name}:{tone}:{int(emotion * 10)}"
+            return cache(text, voice, req.language, synth, variant=variant)
         audio = synth()
         return self.store.put_audio(req.stream_id, req.request_id, audio), audio.duration_ms, audio.fmt
 

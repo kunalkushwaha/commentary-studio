@@ -28,6 +28,16 @@ class SayTTS:
         "hf_alpha": "Rishi",
     }
 
+    # Emotional prosody via macOS embedded speech commands: pbas = pitch
+    # baseline, pmod = pitch range/modulation, volm = volume, and rate (wpm).
+    _PROSODY = {
+        "excited":      dict(rate=215, pbas=62, pmod=72, volm=1.0),
+        "dramatic":     dict(rate=196, pbas=54, pmod=78, volm=1.0),
+        "tense":        dict(rate=168, pbas=46, pmod=34, volm=0.9),
+        "disappointed": dict(rate=150, pbas=35, pmod=20, volm=0.82),
+        "neutral":      dict(rate=180, pbas=50, pmod=45, volm=0.95),
+    }
+
     def __init__(self, sample_rate: int = 24000):
         self.sample_rate = sample_rate
 
@@ -38,9 +48,14 @@ class SayTTS:
     def _voice(self, voice: str) -> str:
         return self._VOICE_MAP.get(voice, "")
 
-    def synthesize(self, text: str, voice: str, emotion: float) -> Audio:
+    def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:
         emotion = max(0.0, min(1.0, emotion))
-        rate = int(170 + 60 * emotion)  # words/min: calmer -> faster as energy rises
+        p = self._PROSODY.get(tone, self._PROSODY["neutral"])
+        # Nudge rate/pitch a little by intensity within the tone.
+        rate = int(p["rate"] + 25 * (emotion - 0.5))
+        pbas = int(max(10, min(90, p["pbas"] + 10 * (emotion - 0.5))))
+        prosody = f"[[pbas {pbas}]] [[pmod {p['pmod']}]] [[volm {p['volm']}]] "
+
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
             path = tmp.name
         cmd = ["say", "--file-format=WAVE", f"--data-format=LEI16@{self.sample_rate}",
@@ -48,7 +63,7 @@ class SayTTS:
         mac_voice = self._voice(voice)
         if mac_voice:
             cmd += ["-v", mac_voice]
-        cmd.append(text)
+        cmd.append(prosody + text)
         try:
             subprocess.run(cmd, check=True, capture_output=True, timeout=20)
             with open(path, "rb") as fh:

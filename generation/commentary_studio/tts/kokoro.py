@@ -32,7 +32,7 @@ class KokoroTTS:
 
         return importlib.util.find_spec("kokoro") is not None
 
-    def synthesize(self, text: str, voice: str, emotion: float) -> Audio:
+    def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:  # noqa: ARG002
         import numpy as np
 
         speed = 1.0 + 0.15 * max(0.0, min(1.0, emotion))  # a touch faster when hyped

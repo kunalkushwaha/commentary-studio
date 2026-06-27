@@ -14,7 +14,7 @@ class CountingTTS:
     def __init__(self):
         self.calls = 0
 
-    def synthesize(self, text, voice, emotion):
+    def synthesize(self, text, voice, emotion, tone="neutral"):
         self.calls += 1
         return Audio(data=b"RIFFfake", fmt="wav", duration_ms=1234, sample_rate=24000)
 

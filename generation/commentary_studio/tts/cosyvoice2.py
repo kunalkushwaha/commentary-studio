@@ -30,7 +30,7 @@ class CosyVoice2TTS:
 
         return importlib.util.find_spec("cosyvoice") is not None
 
-    def synthesize(self, text: str, voice: str, emotion: float) -> Audio:
+    def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:  # noqa: ARG002
         import numpy as np
 
         speed = 1.0 + 0.15 * max(0.0, min(1.0, emotion))

@@ -18,6 +18,8 @@ class TTSProvider(Protocol):
 
     name: str
 
-    def synthesize(self, text: str, voice: str, emotion: float) -> Audio:
-        """Render text to audio. emotion in [0,1] maps to energy/intensity."""
+    def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:
+        """Render text to audio. emotion in [0,1] is intensity; tone is the
+        emotional colour (excited/dramatic/tense/disappointed/neutral) used by
+        backends that support expressive prosody."""
         ...

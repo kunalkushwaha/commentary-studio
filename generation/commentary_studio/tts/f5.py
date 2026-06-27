@@ -30,7 +30,7 @@ class F5TTS:
 
         return importlib.util.find_spec("f5_tts") is not None
 
-    def synthesize(self, text: str, voice: str, emotion: float) -> Audio:  # noqa: ARG002
+    def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:  # noqa: ARG002
         import numpy as np
 
         # `voice` is a reference audio path for cloning; empty -> default voice.

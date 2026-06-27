@@ -29,7 +29,7 @@ class ToneTTS:
     def __init__(self, sample_rate: int = 24000):
         self.sample_rate = sample_rate
 
-    def synthesize(self, text: str, voice: str, emotion: float) -> Audio:  # noqa: ARG002
+    def synthesize(self, text: str, voice: str, emotion: float, tone: str = "neutral") -> Audio:  # noqa: ARG002
         words = max(1, len(text.split()))
         duration_ms = int(max(_MIN_MS, min(_MAX_MS, words / _WORDS_PER_SEC * 1000)))
         n = int(self.sample_rate * duration_ms / 1000)

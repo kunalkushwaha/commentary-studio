@@ -75,6 +75,36 @@ def template_line(facts: Facts) -> str:
     return facts.template
 
 
+def classify_tone(ev: event_pb2.Event) -> str:
+    """Emotional tone for the delivery, from the event — drives TTS prosody
+    (excited for boundaries/goals, dramatic for wickets/red cards, disappointed
+    for misses, tense under pressure). Returns one of: excited, dramatic, tense,
+    disappointed, neutral."""
+    tags = set(ev.tags)
+    if ev.domain == "football":
+        t = ev.type
+        if t in ("goal", "penalty_goal"):
+            return "excited"
+        if t == "red_card":
+            return "dramatic"
+        if t == "save":
+            return "tense"
+        if t in ("shot", "miss"):
+            return "disappointed"  # off target — "ohh, so close"
+        if t == "yellow_card":
+            return "tense"
+        return "neutral"
+    # cricket
+    if "wicket" in tags:
+        return "dramatic"
+    if "six" in tags or "four" in tags or "boundary" in tags:
+        return "excited"
+    if "dot" in tags:
+        # a dot ball is tense when runs are needed, otherwise unremarkable
+        return "tense" if "runs_required" in ev.state_delta.fields else "neutral"
+    return "neutral"
+
+
 def filler_line(ev: event_pb2.Event) -> str:
     """A deterministic 'color' line for a lull, drawn from the match situation
     (not a specific moment)."""
