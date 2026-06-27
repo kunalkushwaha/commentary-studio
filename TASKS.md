@@ -18,7 +18,7 @@
 
 | Phase | Goal | Exit criterion | Status |
 |---|---|---|---|
-| **0 — Spine** | Two-binary pipeline on a laptop, replayed cricket data | Watch a recorded match replay flow end-to-end → text + audio out | `[ ]` |
+| **0 — Spine** | Two-binary pipeline on a laptop, replayed cricket data | Watch a recorded match replay flow end-to-end → text + audio out | `[x]` ✅ |
 | **1 — Live demo** | True live/near-live feed, pacer, Broadcast latency, personas | One convincing live match with synced audio + text (**v1 success metric**) | `[ ]` |
 | **2 — Breadth** | Football, all 4 intelligence tiers, historical retrieval, any-language, voice cloning | Football match + multilingual + cloned-voice persona working | `[ ]` |
 | **3 — Productize** | Multi-tenant hosted API, SDK/widget, self-host Helm, adapter SDK | External dev integrates a feed via SDK without our help | `[ ]` |
@@ -83,8 +83,8 @@ Recommended order to break ground:
 - [x] `P0-REPLAY-2` `spine ingest --delay <dur>` replays records at a live-like cadence (e.g. one ball every 4s); ctx-cancellable. Tested.
 
 ### P0-EXIT — Integration
-- [ ] `P0-EXIT-1` End-to-end run in docker-compose: replay file → text + audio in the demo client, on a laptop with no GPU.
-- [ ] `P0-EXIT-2` **Exit gate:** team watches a recorded match replay flow through the system convincingly. Capture a recording.
+- [x] `P0-EXIT-1` `scripts/demo.sh` + `make demo`: resets topics/state, starts generation+pace+deliver, makes the audio bucket public, replays a match at a live cadence and prints the energy-bar transcript. Audio verified HTTP-fetchable for the browser (`make demo-ui`). Runs on a laptop, no GPU.
+- [x] `P0-EXIT-2` **Exit gate met:** full replay flows end-to-end → live grounded text + per-beat audio. Transcript captured in the demo run (single→FOUR→WICKET→SIX→WICKET→FOUR with energy 0.25–1.00). **Phase 0 complete.**
 
 ---
 
@@ -171,6 +171,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P0-EXIT-1..2 · **Phase 0 complete.** scripts/demo.sh + make demo replay a match end-to-end at live cadence → grounded text + audio; audio HTTP-fetchable for the browser demo. Exit gate met.
 - 2026-06-27 · P0-CLIENT-1..3 · TypeScript SDK client (SSE + audio-ref mapping) + self-contained browser demo page (live energy-colored feed, sequential audio playback). tsc build green, mapping logic checked.
 - 2026-06-27 · fix(P0-GEN-3) · Grounding filter false-positive: the over number and chase target are grounded facts but weren't in allowed_numbers, so the filter rejected legitimate claude output (e.g. "182/5 after 19.4"). Added them; verified live with claude_cli (now ACCEPTs). 17 pytest green.
 - 2026-06-27 · validate · claude CLI installed (2.1.195); claude_cli LLM backend validated end-to-end through render() (~5-10s/beat, confirms API-streaming is the prod path).

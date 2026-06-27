@@ -4,9 +4,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-**Phase 0 (Spine) — scaffolding done.** The repo is a git repository with the monorepo skeleton in place (`spine/` Go, `generation/` Python, `sdk/` TS, `proto/`, `deploy/`), a Makefile, a CI stub, and a working local docker-compose stack (`make up`: Redpanda, Redis, Postgres+pgvector, MinIO). No service logic yet — next up is `P0-CONTRACTS` (protobuf Event/Beat). Track status in `TASKS.md`.
+**Phase 0 (Spine) — COMPLETE.** The full event→commentary pipeline runs end-to-end on a laptop: `make up` (Redpanda, Redis, Postgres+pgvector, MinIO) then `make demo` replays a cricket over and streams live grounded text + per-beat audio. Next is Phase 1 (live feed, pacer preemption, Broadcast latency) — but note its blocking open decision (the first live feed). Track status in `TASKS.md`.
 
-It contains three planning documents:
+Working chain: `spine ingest → cs.events → spine pace (state+significance+pacer) → cs.beats → generation (prompt→LLM→filter→TTS→MinIO) → cs.beats.rendered → spine deliver (SSE) → SDK/browser demo`.
+
+Run it:
+- `make up` — start the local stack.
+- `make demo` — replay a match end-to-end, print the live transcript (`DELAY=0` for fast; `CS_LLM_BACKEND=claude_cli` for the real LLM).
+- `make demo-ui` — serve the browser demo at http://localhost:8000.
+- `make proto-gen` — regenerate Go/Python/TS types after editing `proto/` (needs `buf` + `protoc-gen-go` on PATH; both via `go install`).
+
+Per-service tests: `cd spine && go test ./...` · `cd generation && .venv/bin/python -m pytest` · `cd sdk && npm run build`.
+
+It also contains three planning documents:
 
 - `Commentary-Studio-Design.md` — the problem/solution design doc (the product spec and component architecture).
 - `Commentary-Studio-Tech-Stack.md` — the technology and deployment decisions (the "how we build it" companion).

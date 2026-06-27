@@ -51,6 +51,10 @@ test: ## Run all tests (Go + Python + SDK)
 	@echo ">> Python"; cd generation && python3 -m pytest -q 2>/dev/null || echo "  (no Python tests yet)"
 	@echo ">> SDK";    cd sdk && npm test --silent 2>/dev/null || echo "  (no SDK tests yet)"
 
-.PHONY: replay
-replay: ## Replay a recorded match file into ingestion (Phase 0)
-	@echo "Not implemented yet — see TASKS.md P0-REPLAY."
+.PHONY: demo
+demo: ## Run the Phase-0 end-to-end demo (replay a match -> live text+audio)
+	@chmod +x scripts/demo.sh && DELAY=$(DELAY) scripts/demo.sh
+
+.PHONY: demo-ui
+demo-ui: ## Serve the browser demo page at http://localhost:8000
+	@python3 -m http.server -d sdk/demo 8000
