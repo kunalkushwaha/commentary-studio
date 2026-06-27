@@ -1,0 +1,16 @@
+{
+  "name": "@commentary-studio/sdk",
+  "version": "0.0.1",
+  "description": "Commentary Studio client SDK — subscribe to synchronized text + audio commentary streams.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "echo \"no build yet — see TASKS.md P0-CLIENT\" && exit 0",
+    "test": "echo \"no tests yet — see TASKS.md P0-CLIENT\" && exit 0"
+  },
+  "files": [
+    "dist"
+  ]
+}

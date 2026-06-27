@@ -1,0 +1,41 @@
+# Go
+/spine/bin/
+/spine/spine
+*.exe
+*.test
+*.out
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / SDK
+node_modules/
+sdk/dist/
+
+# Generated protobuf code (regenerated via `make proto-gen`)
+/spine/internal/pb/
+/generation/commentary_studio/pb/
+/sdk/src/pb/
+
+# Local data / artifacts
+/data/*
+!/data/.gitkeep
+/deploy/local/volumes/
+*.wav
+*.mp3
+
+# Env / secrets
+.env
+.env.local
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

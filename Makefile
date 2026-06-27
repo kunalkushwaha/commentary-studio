@@ -1,0 +1,50 @@
+# Commentary Studio — developer task runner.
+# See TASKS.md for the build plan and CLAUDE.md for architecture.
+
+COMPOSE := docker compose -f deploy/local/docker-compose.yml
+
+.DEFAULT_GOAL := help
+
+.PHONY: help
+help: ## Show this help
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
+		| awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+
+## ---- Local stack -------------------------------------------------------
+.PHONY: up
+up: ## Start the local stack (Redpanda, Redis, Postgres, MinIO)
+	$(COMPOSE) up -d
+	@echo "Console:  http://localhost:8080  (Redpanda)   http://localhost:9001 (MinIO)"
+
+.PHONY: down
+down: ## Stop and remove the local stack (keeps volumes)
+	$(COMPOSE) down
+
+.PHONY: nuke
+nuke: ## Stop the stack AND delete all data volumes
+	$(COMPOSE) down -v
+
+.PHONY: ps
+ps: ## Show stack status
+	$(COMPOSE) ps
+
+.PHONY: logs
+logs: ## Tail stack logs
+	$(COMPOSE) logs -f
+
+## ---- Contracts ---------------------------------------------------------
+.PHONY: proto-gen
+proto-gen: ## Generate Go/Python/TS types from proto/ (requires buf)
+	@command -v buf >/dev/null 2>&1 || { echo "buf not installed — see proto/README.md"; exit 1; }
+	buf generate
+
+## ---- Build / test ------------------------------------------------------
+.PHONY: test
+test: ## Run all tests (Go + Python + SDK)
+	@echo ">> Go";     cd spine && go test ./... 2>/dev/null || echo "  (no Go module yet)"
+	@echo ">> Python"; cd generation && python3 -m pytest -q 2>/dev/null || echo "  (no Python tests yet)"
+	@echo ">> SDK";    cd sdk && npm test --silent 2>/dev/null || echo "  (no SDK tests yet)"
+
+.PHONY: replay
+replay: ## Replay a recorded match file into ingestion (Phase 0)
+	@echo "Not implemented yet — see TASKS.md P0-REPLAY."

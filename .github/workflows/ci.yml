@@ -1,0 +1,59 @@
+# Lightweight CI stub (P0-SETUP-5). Expands as services gain real code.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  spine:
+    name: Go spine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Build & test
+        working-directory: spine
+        run: |
+          if [ -f go.mod ]; then
+            go build ./... && go vet ./... && go test ./...
+          else
+            echo "no Go module yet — skipping"
+          fi
+
+  generation:
+    name: Python generation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Lint & test
+        working-directory: generation
+        run: |
+          if [ -f pyproject.toml ]; then
+            pip install -e '.[dev]' && ruff check . && pytest -q
+          else
+            echo "no Python package yet — skipping"
+          fi
+
+  sdk:
+    name: TypeScript SDK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build & test
+        working-directory: sdk
+        run: |
+          if [ -f package.json ]; then
+            npm ci && npm run build --if-present && npm test --if-present
+          else
+            echo "no SDK package yet — skipping"
+          fi

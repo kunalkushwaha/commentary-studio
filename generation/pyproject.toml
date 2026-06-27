@@ -1,0 +1,24 @@
+[project]
+name = "commentary-studio-generation"
+version = "0.0.1"
+description = "Commentary Studio generation + voice service (prompt builder, LLM and TTS provider abstractions)."
+requires-python = ">=3.9"
+dependencies = [
+    # Runtime deps land with P0-GEN (LLM abstraction, Kokoro TTS, Kafka client).
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "ruff",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["commentary_studio*"]
+
+[tool.ruff]
+line-length = 100

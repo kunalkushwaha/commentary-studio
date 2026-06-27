@@ -1,0 +1,176 @@
+# Commentary Studio — Build Task Log
+
+**Purpose:** Single source of truth for what we're building, in what order, and what's done. Update this file as part of the same change that completes a task — never let it drift from reality.
+
+**How to use this log**
+- Each task has a checkbox. Tick it (`[x]`) only when the task is *done and verified*, not when it's started.
+- When you complete a task, also add a dated line to the [Changelog](#changelog) at the bottom (newest first).
+- Keep task IDs stable (e.g. `P0-CONTRACTS-2`) so commits and changelog entries can reference them.
+- If a task is split, blocked, or dropped, note it inline rather than deleting it — the history is useful.
+
+**Status legend:** `[ ]` not started · `[~]` in progress · `[x]` done · `[!]` blocked (note why)
+
+**Source of truth for *what* and *why*:** `Commentary-Studio-Design.md` (component design, §-numbered) and `Commentary-Studio-Tech-Stack.md` (locked decisions). This log only tracks *execution*.
+
+---
+
+## Milestones at a glance
+
+| Phase | Goal | Exit criterion | Status |
+|---|---|---|---|
+| **0 — Spine** | Two-binary pipeline on a laptop, replayed cricket data | Watch a recorded match replay flow end-to-end → text + audio out | `[ ]` |
+| **1 — Live demo** | True live/near-live feed, pacer, Broadcast latency, personas | One convincing live match with synced audio + text (**v1 success metric**) | `[ ]` |
+| **2 — Breadth** | Football, all 4 intelligence tiers, historical retrieval, any-language, voice cloning | Football match + multilingual + cloned-voice persona working | `[ ]` |
+| **3 — Productize** | Multi-tenant hosted API, SDK/widget, self-host Helm, adapter SDK | External dev integrates a feed via SDK without our help | `[ ]` |
+| **4 — Scale & polish** | Concurrency, observability, cost controls | Multiple concurrent streams with per-beat latency dashboards | `[ ]` |
+
+---
+
+## Where to start
+
+Recommended order to break ground:
+
+1. **`P0-SETUP` → `P0-CONTRACTS` first.** The protobuf `Event`/`Beat` models are the seam every service hangs off of, and getting `docker-compose up` (Redpanda + Redis + Postgres) booting on a laptop unblocks parallel work on the Go and Python services.
+2. **Then split work:** Go spine (`P0-SPINE`) and Python generation (`P0-GEN`) can proceed in parallel once the contracts exist, meeting at the Redpanda topics.
+3. **Replay harness (`P0-REPLAY`) early**, so there's real data flowing to test against before the demo client is polished.
+
+**Two decisions to lock before/at setup (they shape the layout):**
+- **Monorepo layout** (`P0-SETUP-2`) — proposed: `/spine` (Go), `/generation` (Python), `/sdk` (TS), `/proto`, `/deploy`, `/data`. Confirm before scaffolding.
+- **Phase-1 live feed** ([Open decisions](#open-decisions)) — the longest-lead *external* dependency; start chasing it down now, even while Phase 0 is in flight, so it's ready when `P1-FEED` begins.
+
+---
+
+## Phase 0 — Spine (replayed data)
+
+**Target shape (from tech-stack doc):** one Go service (ingest + state + pacer + delivery), one Python service (generation + TTS), Redpanda + Redis + Postgres/pgvector between them, a TS demo client, all in docker-compose on a laptop — no GPU, no cloud, no k8s. LLM = `claude -p`, TTS = Kokoro-82M, single intelligence tier (Light-AI), one language, one voice.
+
+### P0-SETUP — Repo & tooling
+- [x] `P0-SETUP-1` Initialize git repo; add `.gitignore`, license, top-level `README` pointing to the design/tech-stack/tasks docs.
+- [x] `P0-SETUP-2` Decide monorepo layout (`/spine` Go, `/generation` Python, `/sdk` TS, `/proto`, `/deploy`, `/data`, `/scripts`, `/docs`); documented in README. Module manifests scaffolded (go.mod, pyproject.toml, package.json).
+- [x] `P0-SETUP-3` `docker-compose.yml` with Redpanda, Redis, Postgres (pgvector) + MinIO + Redpanda Console, healthchecks, pgvector init SQL. **Verified booting on laptop:** all healthy, topic create/list OK, Redis PONG, pgvector 0.8.3 loaded, MinIO health 200.
+- [x] `P0-SETUP-4` Makefile with `up`, `down`, `nuke`, `ps`, `logs`, `proto-gen`, `test`, `replay`, `help` targets.
+- [x] `P0-SETUP-5` GitHub Actions CI stub (Go + Python + TS jobs, skip-if-absent). Lightweight.
+
+### P0-CONTRACTS — protobuf as the seam
+- [ ] `P0-CONTRACTS-1` Define `Event` (Canonical Event Model, design §8.2) in `.proto` — `event_id`, `stream_id`, `domain`, `ts`, `type`, `actors[]`, `payload`, `state_delta`, `significance`, `tags[]`.
+- [ ] `P0-CONTRACTS-2` Define `Beat` (design §6) in `.proto` — text, audio ref, timing, persona, priority/energy metadata.
+- [ ] `P0-CONTRACTS-3` Codegen pipeline producing Go + Python + TS types from the same `.proto`. Wire into `make proto-gen`.
+- [ ] `P0-CONTRACTS-4` Decide Kafka topic names + key scheme (key by `stream_id` for ordering) and document them.
+
+### P0-SPINE — Go service
+- [ ] `P0-SPINE-1` Ingestion entrypoint: accept replayed events (file/HTTP) and publish canonical `Event`s to Redpanda.
+- [ ] `P0-SPINE-2` Cricket adapter v0: map a chosen cricket feed schema → canonical `Event`; populate `type`, `actors`, `state_delta`, `tags`. Declarative mapping where possible.
+- [ ] `P0-SPINE-3` Validation & dedup: idempotency keys, basic out-of-order handling.
+- [ ] `P0-SPINE-4` Match State / Context engine: per-stream running state + rolling recent-event window, backed by Redis. (design §8.3)
+- [ ] `P0-SPINE-5` Significance scorer v0: simple domain rules (wicket > boundary > dot) producing a 0–1 score. (design §8.4)
+- [ ] `P0-SPINE-6` Commentary Planner/Pacer v0: decide which events earn a beat and emit a generation request; basic spacing only (full preemption is Phase 1). (design §8.5)
+- [ ] `P0-SPINE-7` Delivery: fan out text + audio refs to subscribers over WebSocket/SSE.
+
+### P0-GEN — Python generation + voice service
+- [ ] `P0-GEN-1` Prompt & Persona builder v0: assemble prompt from triggering event + recent window + a single hardcoded persona + language. (design §8.7)
+- [ ] `P0-GEN-2` LLM provider abstraction with a `claude -p` (headless CLI) backend. Interface: `generate(prompt, opts) -> text`. (tech-stack: local/dev backend)
+- [ ] `P0-GEN-3` Style/safety/dedup filter v0: enforce length + reject facts not present in the context payload (the no-hallucination guard). (design §8.7, risk §13)
+- [ ] `P0-GEN-4` TTS provider abstraction with a Kokoro-82M backend. Interface: `synthesize(text, voice, emotion) -> audio`. (tech-stack: CPU, no GPU)
+- [ ] `P0-GEN-5` Write generated audio to object storage (local MinIO/GCS-compat or filesystem for now); pass refs back as `Beat`s.
+
+### P0-CLIENT — Demo client
+- [ ] `P0-CLIENT-1` TypeScript client subscribing to the text + audio streams.
+- [ ] `P0-CLIENT-2` Synced playback: render captions aligned to audio (text leads, audio follows — tech-stack note).
+- [ ] `P0-CLIENT-3` Minimal UI to pick a stream and watch the replay.
+
+### P0-REPLAY — Replay harness
+- [ ] `P0-REPLAY-1` Source a recorded cricket match data file (ball-by-ball). Note provenance/license in `/data`.
+- [ ] `P0-REPLAY-2` Replay driver that emits events at controllable real-time-like cadence (1x / faster) into ingestion.
+
+### P0-EXIT — Integration
+- [ ] `P0-EXIT-1` End-to-end run in docker-compose: replay file → text + audio in the demo client, on a laptop with no GPU.
+- [ ] `P0-EXIT-2` **Exit gate:** team watches a recorded match replay flow through the system convincingly. Capture a recording.
+
+---
+
+## Phase 1 — Live demo (v1 success criterion)
+
+**Adds:** a true live/near-live feed, real significance scoring, the pacer's preemption logic, the Broadcast (2–8 s) latency path, and persona presets.
+
+### P1-FEED — Live ingestion
+- [ ] `P1-FEED-1` Pick the v1 live feed + transport (open question #2 — see [Open decisions](#open-decisions)). Implement webhook/websocket push **or** provider-API polling for it.
+- [ ] `P1-FEED-2` Handle live realities: reconnection, late arrivals, gaps, duplicate suppression under real timing.
+
+### P1-PACER — Real-time conducting
+- [ ] `P1-PACER-1` Pacing: respect real-time cadence, leave natural gaps, don't talk over the next event.
+- [ ] `P1-PACER-2` Priority preemption / barge-in: a high-significance event interrupts in-progress filler. (design §8.5, risk §13)
+- [ ] `P1-PACER-3` Variety/dedup: pull recent beats from memory to avoid repeated phrasing/facts.
+- [ ] `P1-PACER-4` Filler vs. event beats: generate color commentary during lulls.
+
+### P1-SIG — Significance scoring
+- [ ] `P1-SIG-1` Contextual modifiers (e.g. a wicket at 9-down chasing 3 is enormous), not just static event weights.
+- [ ] `P1-SIG-2` Per-integrator configurable thresholds controlling commentary volume.
+- [ ] `P1-SIG-3` Wire significance → intelligence tier + energy level + latency budget (one dial, two views).
+
+### P1-LATENCY — Broadcast path
+- [ ] `P1-LATENCY-1` Hit the 2–8 s end-to-end target on the live path; per-stream configurable budget.
+- [ ] `P1-LATENCY-2` Let the scorer "spend" extra latency on marquee moments (rich 8 s beat) vs. sub-2 s template for dot balls.
+
+### P1-VOICE — Audio realtime
+- [ ] `P1-VOICE-1` Streaming audio chunks + crossfade; natural rhythm with controlled silence. (design §8.8)
+- [ ] `P1-VOICE-2` Barge-in: cut a TTS utterance for a breaking event without sounding jarring. (risk §13)
+
+### P1-PERSONA — Presets
+- [ ] `P1-PERSONA-1` A few persona presets (tone, energy curve, language, named-personality prompt, voice id).
+
+### P1-EXIT
+- [ ] `P1-EXIT-1` Define the "convincing" quality bar (open question #4 — rubric vs. blind A/B vs. gut). Record the method chosen.
+- [ ] `P1-EXIT-2` **Exit gate (v1 success metric):** one convincing live cricket/football match with synchronized audio + text.
+
+---
+
+## Phase 2 — Breadth
+
+- [ ] `P2-1` Football adapter on the same canonical Event Model.
+- [ ] `P2-2` All four intelligence tiers (Template → Light-AI → Analytical+Historical → Full-LLM), auto-selected by significance with integrator overrides. (design §8.7)
+- [ ] `P2-3` Historical & Knowledge store: Postgres stats/records + pgvector (or Qdrant) semantic retrieval; planner/generator can query for enrichment facts. (design §8.6)
+- [ ] `P2-4` Any-language output on demand (no per-language build).
+- [ ] `P2-5` Real-time TTS upgrade: CosyVoice2 (~150 ms streaming) behind the same abstraction. Needs a GPU node.
+- [ ] `P2-6` Voice cloning + named personalities: F5-TTS / Fish Speech backend; persona-profile attributes resolved at the voice layer.
+- [ ] `P2-7` Truth source for historical stats (open question #3) decided and wired in.
+
+## Phase 3 — Productize
+
+- [ ] `P3-1` Hosted multi-tenant API: auth, stream/adapter/persona registration, push events, subscribe to outputs.
+- [ ] `P3-2` LLM production backend: swap `claude -p` subprocess for streaming **Claude Messages API** (same prompts); add **Gemini** as a second routed backend. (tech-stack: LLM stages)
+- [ ] `P3-3` SDK/widget: package the TS client (subscription, playback, caption sync, reconnection); plan mobile.
+- [ ] `P3-4` Self-host package: single Helm chart bringing up the whole system on any conformant k8s, provider abstractions pointed at open-source LLM/TTS. No Cloud-Run-only dependencies.
+- [ ] `P3-5` Adapter SDK + docs: make authoring a new schema mapping trivial (declarative CUE/JSON-Schema + optional WASM hooks). This is a make-or-break DX surface. (risk §13)
+- [ ] `P3-6` GKE deployment path: Managed Kafka, GPU node pools, Cloud Run edge for stateless services.
+
+## Phase 4 — Scale & polish
+
+- [ ] `P4-1` Concurrency/throughput: KEDA/HPA autoscaling on queue depth + connections; multiple concurrent streams.
+- [ ] `P4-2` Observability: OpenTelemetry tracing for per-beat latency breakdowns (to defend the 2–8 s budget), Prometheus + Grafana, structured logs.
+- [ ] `P4-3` Cost controls: tier routing (cheap model for low-significance beats), GPU autoscaling, audio caching.
+- [ ] `P4-4` (Optional) Human-in-the-loop editing tooling.
+- [ ] `P4-5` (Optional) Visual/caption overlays.
+
+---
+
+## Open decisions
+
+These block specific tasks; resolve before/at the phase that needs them (from design doc §14 / tech-stack §"Remaining questions"). Record the answer here when made.
+
+- [ ] **Latency target** — confirm Broadcast (2–8 s) default, or do specific customers need Reflex (<2 s)? *(blocks P1-LATENCY)*
+- [ ] **First live feed** — which cricket/football provider, what schema/transport? *(blocks P1-FEED-1)*
+- [ ] **Truth source for history** — licensed dataset / scraped / customer-provided? *(blocks P2-3, P2-7)*
+- [ ] **"Convincing" quality bar** — rubric, blind A/B vs. human, or gut feel? *(blocks P1-EXIT-1)*
+- [ ] **v1 concurrency target** — near-term concurrent-match count shaping infra. *(blocks P4-1)*
+- [ ] **Default open-source self-host stack** — which open LLM + TTS standard? *(blocks P3-4)*
+- [ ] **Persona governance** — consent/rights guardrails for named/cloned personalities. *(blocks P2-6)*
+
+---
+
+## Changelog
+
+Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
+
+- 2026-06-27 · P0-SETUP-1..5 · Scaffolded monorepo: git init, .gitignore/LICENSE/README, monorepo layout (spine/generation/sdk/proto/deploy/data) with module manifests, Makefile, CI stub.
+- 2026-06-27 · P0-SETUP-3 · Local docker-compose stack (Redpanda, Redis, Postgres+pgvector, MinIO, Redpanda Console) pulled, booted, and smoke-tested green on laptop.
+- 2026-06-27 · INIT · Task log created from design + tech-stack docs.
