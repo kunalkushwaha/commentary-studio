@@ -11,6 +11,7 @@ import (
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/metrics"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/pacer"
 	commentaryv1 "github.com/kunalkushwaha/commentary-studio/spine/internal/pb/commentary/v1"
+	"github.com/kunalkushwaha/commentary-studio/spine/internal/registry"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/significance"
 	"github.com/kunalkushwaha/commentary-studio/spine/internal/state"
 	"google.golang.org/protobuf/proto"
@@ -55,6 +56,21 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 	sched := pacer.NewScheduler(cfg.PacerMinGap, uint32(cfg.PacerPreemptMargin))
 	metrics.Serve(cfg.MetricsAddr)
 
+	// Per-stream registry (multi-tenant): resolve persona/language per stream,
+	// falling back to deployment defaults when a stream isn't registered or the
+	// registry is unavailable.
+	var reg *registry.Registry
+	if cfg.PostgresDSN != "" {
+		r, pool, err := registry.PostgresRegistry(ctx, cfg.PostgresDSN)
+		if err != nil {
+			log.Printf("pace: stream registry disabled (%v) — using defaults", err)
+		} else {
+			reg = r
+			defer pool.Close()
+			log.Printf("pace: stream registry enabled")
+		}
+	}
+
 	log.Printf("pace: consuming %s -> %s (floor=%.2f gap=%s preemptMargin=%d, metrics %s)",
 		cfg.TopicEvents, cfg.TopicBeats, cfg.SignificanceFloor, cfg.PacerMinGap, cfg.PacerPreemptMargin, cfg.MetricsAddr)
 
@@ -75,6 +91,17 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 		if !ok {
 			belowFloor++
 			return nil
+		}
+		// Apply per-stream persona/language from the registry (multi-tenant).
+		if reg != nil {
+			if sc, found := reg.Get(ctx, req.StreamId); found {
+				if sc.PersonaID != "" {
+					req.PersonaId = sc.PersonaID
+				}
+				if sc.Language != "" {
+					req.Language = sc.Language
+				}
+			}
 		}
 		metrics.Significance.Observe(req.Significance)
 

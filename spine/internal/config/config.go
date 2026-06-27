@@ -22,6 +22,9 @@ type Config struct {
 	// Redis (live context / rolling window)
 	RedisAddr string
 
+	// Postgres DSN for the per-stream registry (empty disables it → defaults).
+	PostgresDSN string
+
 	// Delivery HTTP server (SSE)
 	DeliveryAddr string
 
@@ -60,6 +63,7 @@ func Load() Config {
 		TopicBeats:         env("CS_TOPIC_BEATS", "cs.beats"),
 		TopicBeatsRendered: env("CS_TOPIC_BEATS_RENDERED", "cs.beats.rendered"),
 		RedisAddr:          env("CS_REDIS_ADDR", "localhost:6379"),
+		PostgresDSN:        env("CS_POSTGRES_DSN", "postgresql://studio:studio@localhost:5432/studio"),
 		DeliveryAddr:       env("CS_DELIVERY_ADDR", ":8090"),
 		MetricsAddr:        env("CS_METRICS_ADDR", ":9095"),
 		WindowSize:         envInt("CS_WINDOW_SIZE", 12),
