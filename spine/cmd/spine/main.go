@@ -38,6 +38,8 @@ func main() {
 	switch cmd {
 	case "ingest":
 		err = runner.Ingest(ctx, cfg, args)
+	case "ingest-serve":
+		err = runner.IngestServe(ctx, cfg, args)
 	case "pace":
 		err = runner.Pace(ctx, cfg, args)
 	case "deliver":
@@ -61,7 +63,8 @@ func usage() {
 	fmt.Fprint(os.Stderr, `commentary-studio spine
 
 Commands:
-  ingest    Map raw records to canonical Events on cs.events
+  ingest        Map raw records from a file to canonical Events on cs.events
+  ingest-serve  Run a live push endpoint (POST /ingest/{domain}) -> cs.events
   pace      Consume cs.events; update state, score, emit GenerationRequests
   deliver   Consume cs.beats.rendered; stream text+audio over SSE
 

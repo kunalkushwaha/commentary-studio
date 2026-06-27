@@ -93,8 +93,8 @@ Recommended order to break ground:
 **Adds:** a true live/near-live feed, real significance scoring, the pacer's preemption logic, the Broadcast (2–8 s) latency path, and persona presets.
 
 ### P1-FEED — Live ingestion
-- [ ] `P1-FEED-1` Pick the v1 live feed + transport (open question #2 — see [Open decisions](#open-decisions)). Implement webhook/websocket push **or** provider-API polling for it.
-- [ ] `P1-FEED-2` Handle live realities: reconnection, late arrivals, gaps, duplicate suppression under real timing.
+- [~] `P1-FEED-1` **Transport built (provider-agnostic):** `spine ingest-serve` live push endpoint — `POST /ingest/{domain}` accepts a single object / JSON array / NDJSON → maps + validates + dedups → `cs.events`. Validated e2e (single + batch). *Parked: choosing the specific v1 provider (open decision #2); websocket + provider-polling transports are follow-ons.*
+- [x] `P1-FEED-2` Duplicate suppression under real timing: per-domain Ingestor persists dedup state across requests (validated — a re-POSTed ball is suppressed). Late-arrival/gap reconciliation beyond idempotent dedup is a follow-on.
 
 ### P1-PACER — Real-time conducting
 - [ ] `P1-PACER-1` Pacing: respect real-time cadence, leave natural gaps, don't talk over the next event.
