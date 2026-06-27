@@ -63,6 +63,10 @@ demo-ui: ## Serve the browser demo page at http://localhost:8000
 demo-live: ## Live browser demo with SPOKEN commentary (open http://localhost:8000, click Connect)
 	@chmod +x scripts/demo-live.sh && scripts/demo-live.sh
 
+.PHONY: tts-test
+tts-test: ## Smoke-test a TTS backend by playing sample clips (BACKEND=say|qwen3|tone)
+	@chmod +x scripts/tts_test.sh && scripts/tts_test.sh $(BACKEND)
+
 ## ---- Containers / deploy ----------------------------------------------
 .PHONY: images
 images: ## Build the spine + generation OCI images
