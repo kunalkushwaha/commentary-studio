@@ -1,0 +1,44 @@
+"""Environment-driven config for the generation service.
+
+Mirrors the spine's principle: anything that varies by deployment is a config
+value with a safe default, never a hardcoded constant.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+
+
+def _env(key: str, default: str) -> str:
+    v = os.environ.get(key)
+    return v if v else default
+
+
+@dataclass
+class Config:
+    kafka_brokers: list[str] = field(
+        default_factory=lambda: _env("CS_KAFKA_BROKERS", "localhost:19092").split(",")
+    )
+    topic_beats: str = _env("CS_TOPIC_BEATS", "cs.beats")
+    topic_beats_rendered: str = _env("CS_TOPIC_BEATS_RENDERED", "cs.beats.rendered")
+    consumer_group: str = _env("CS_GEN_GROUP", "generation")
+
+    # LLM backend: "auto" picks claude_cli if available else template.
+    llm_backend: str = _env("CS_LLM_BACKEND", "auto")
+    claude_cli_path: str = _env("CS_CLAUDE_CLI", "claude")
+    claude_model: str = _env("CS_CLAUDE_MODEL", "claude-haiku-4-5-20251001")
+
+    # TTS backend: "auto" picks kokoro if installed else tone.
+    tts_backend: str = _env("CS_TTS_BACKEND", "auto")
+    tts_sample_rate: int = int(_env("CS_TTS_SAMPLE_RATE", "24000"))
+
+    # Object storage (MinIO / S3) for generated audio.
+    s3_endpoint: str = _env("CS_S3_ENDPOINT", "localhost:9000")
+    s3_access_key: str = _env("CS_S3_ACCESS_KEY", "minioadmin")
+    s3_secret_key: str = _env("CS_S3_SECRET_KEY", "minioadmin")
+    s3_bucket: str = _env("CS_S3_BUCKET", "cs-audio")
+    s3_secure: bool = _env("CS_S3_SECURE", "false").lower() == "true"
+
+    @classmethod
+    def load(cls) -> "Config":
+        return cls()

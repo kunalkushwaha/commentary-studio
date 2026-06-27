@@ -4,7 +4,7 @@ version = "0.0.1"
 description = "Commentary Studio generation + voice service (prompt builder, LLM and TTS provider abstractions)."
 requires-python = ">=3.9"
 dependencies = [
-    # Runtime deps land with P0-GEN (LLM abstraction, Kokoro TTS, Kafka client).
+    "protobuf>=5.28,<6",
 ]
 
 [project.optional-dependencies]
@@ -22,3 +22,5 @@ include = ["commentary_studio*"]
 
 [tool.ruff]
 line-length = 100
+# Generated protobuf code is not ours to lint.
+extend-exclude = ["commentary_studio/pb"]
