@@ -37,17 +37,11 @@ _INITIAL = re.compile(r"\b[A-Z]\b\.?\s+(?=[A-Z][a-z])")
 def _speech_text(text: str) -> str:
     """Make text natural for TTS without changing the displayed caption:
     - drop single-letter name initials so "V Kohli" is spoken "Kohli" (not
-      "vee kohli" / spelled out);
-    - lowercase ALL-CAPS emphasis words (>=2 letters) so "SIX" is a word, not
-      letters. Mixed-case names, numbers, and punctuation are untouched."""
-    text = _INITIAL.sub("", text)
-    out = []
-    for tok in text.split(" "):
-        letters = [c for c in tok if c.isalpha()]
-        if len(letters) >= 2 and all(c.isupper() for c in letters):
-            tok = tok.lower()
-        out.append(tok)
-    return " ".join(out)
+      "vee kohli");
+    - lowercase everything, so no ALL-CAPS emphasis word ("PULLS", "SIX") is
+      spelled out letter-by-letter by the TTS G2P.
+    The caption shown to the viewer keeps its original capitalization."""
+    return _INITIAL.sub("", text).lower()
 
 
 class GenerationService:

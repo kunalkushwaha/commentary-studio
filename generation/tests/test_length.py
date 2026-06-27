@@ -73,9 +73,9 @@ class _NoStore:
 def test_speech_text_lowercases_caps_emphasis():
     from commentary_studio.service import _speech_text
     s = _speech_text("OH, that is SIX! V Kohli PULLS J Bumrah — 182 for 5, he's GONE!")
-    # all-caps emphasis words spoken as words; numbers untouched
-    assert "six" in s and "SIX" not in s
-    assert "pulls" in s and "gone" in s and "182" in s
+    # everything lowercased so no caps word is spelled out; numbers untouched
+    assert s == s.lower() and "182" in s
+    assert "six" in s and "pulls" in s and "gone" in s
     # single-letter initials dropped so names are spoken naturally
-    assert "Kohli" in s and "Bumrah" in s
-    assert "V Kohli" not in s and "J Bumrah" not in s
+    assert "kohli" in s and "bumrah" in s
+    assert "v kohli" not in s and "j bumrah" not in s
