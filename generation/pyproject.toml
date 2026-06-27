@@ -16,7 +16,10 @@ dev = [
     "ruff",
 ]
 # Optional, heavy: open-source TTS backends (need a GPU + model weights).
-kokoro = ["kokoro>=0.9", "soundfile", "numpy"]
+# Kokoro-82M: the local-first TTS (fast on CPU, ~3s/clip). misaki[en] is its G2P
+# and also needs the spaCy en_core_web_sm model (install the wheel separately —
+# see scripts/demo-live.sh header). espeak comes pip-bundled via espeakng-loader.
+kokoro = ["kokoro>=0.9", "misaki[en]", "soundfile", "numpy"]
 cosyvoice = ["numpy"]   # plus the CosyVoice2 model + repo (GPU)
 f5 = ["numpy"]          # plus f5-tts + model weights (GPU)
 qwen = ["qwen-tts", "torch", "numpy"]  # Qwen3-TTS open weights (local, GPU recommended)

@@ -14,11 +14,12 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKEND="${1:-say}"
 N="${2:-2}"
 
-# Qwen3-TTS (torch) lives in the dedicated 3.11 venv.
+# torch-based backends (qwen3, kokoro) live in the dedicated 3.11 venv.
 PY="$ROOT/generation/.venv/bin/python"
-if { [ "$BACKEND" = "qwen3" ] || [ "$BACKEND" = "qwen" ]; } && [ -x "$ROOT/generation/.venv-qwen/bin/python" ]; then
-  PY="$ROOT/generation/.venv-qwen/bin/python"
-fi
+case "$BACKEND" in
+  qwen3|qwen|kokoro)
+    [ -x "$ROOT/generation/.venv-qwen/bin/python" ] && PY="$ROOT/generation/.venv-qwen/bin/python" ;;
+esac
 
 echo "==> TTS backend: $BACKEND  (python: $(basename "$(dirname "$(dirname "$PY")")"))"
 [ "$BACKEND" = "qwen3" ] && echo "    (first clip includes a ~60s model load; ~50s/clip on MPS)"

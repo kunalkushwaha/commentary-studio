@@ -13,6 +13,13 @@
 #   then:  CS_TTS_BACKEND=qwen3 make demo-live   (this script auto-uses .venv-qwen)
 #   (Qwen3-TTS is ~50s/synthesis on Apple-Silicon MPS — great quality, slow.)
 #
+#   Kokoro-82M (local, FAST ~3s/clip, no GPU) — the recommended local voice:
+#     uv pip install --python generation/.venv-qwen/bin/python \
+#         kokoro "misaki[en]" soundfile \
+#       && uv pip install --python generation/.venv-qwen/bin/python \
+#         "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+#     then:  CS_TTS_BACKEND=kokoro make demo-live
+#
 # Ctrl-C to stop. Requires `make up` first.
 set -uo pipefail
 
@@ -31,12 +38,14 @@ DOMAIN="${DOMAIN:-cricket}"
 DELAY="${DELAY:-3s}"
 G="live-$(date +%s)"
 PY="$ROOT/generation/.venv/bin/python"
-# Qwen3-TTS (torch) lives in a separate 3.11 venv; auto-select it for that backend.
-if { [ "$CS_TTS_BACKEND" = "qwen3" ] || [ "$CS_TTS_BACKEND" = "qwen" ]; } \
-   && [ -x "$ROOT/generation/.venv-qwen/bin/python" ]; then
-  PY="$ROOT/generation/.venv-qwen/bin/python"
-  echo "==> using .venv-qwen (Qwen3-TTS, torch)"
-fi
+# torch-based TTS backends (Qwen3-TTS, Kokoro) live in a separate 3.11 venv.
+case "$CS_TTS_BACKEND" in
+  qwen3|qwen|kokoro)
+    if [ -x "$ROOT/generation/.venv-qwen/bin/python" ]; then
+      PY="$ROOT/generation/.venv-qwen/bin/python"
+      echo "==> using .venv-qwen (torch TTS: $CS_TTS_BACKEND)"
+    fi ;;
+esac
 PY="${CS_GEN_PYTHON:-$PY}"   # explicit override wins
 
 echo "==> building spine"; ( cd "$ROOT/spine" && go build -o /tmp/cs-spine ./cmd/spine ) || exit 1
