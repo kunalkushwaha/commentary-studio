@@ -6,12 +6,15 @@ from __future__ import annotations
 
 import logging
 
+from . import knowledge as kb
 from .config import Config
 from .filter import Filter
 from .llm import build_llm
 from .service import GenerationService
 from .storage import ObjectStore
 from .tts import build_tts
+
+log = logging.getLogger(__name__)
 
 
 def main() -> None:
@@ -23,7 +26,16 @@ def main() -> None:
     store = ObjectStore(
         cfg.s3_endpoint, cfg.s3_access_key, cfg.s3_secret_key, cfg.s3_bucket, cfg.s3_secure
     )
-    svc = GenerationService(llm, tts, Filter(), store)
+
+    knowledge = None
+    if cfg.enrich and cfg.postgres_dsn:
+        try:
+            knowledge = kb.from_dsn(cfg.postgres_dsn)
+            log.info("enrichment: knowledge store enabled")
+        except Exception as e:  # noqa: BLE001
+            log.warning("enrichment disabled (%s)", e)
+
+    svc = GenerationService(llm, tts, Filter(), store, knowledge=knowledge)
     svc.run(cfg.kafka_brokers, cfg.topic_beats, cfg.topic_beats_rendered, cfg.consumer_group)
 
 

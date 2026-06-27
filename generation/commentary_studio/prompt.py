@@ -75,13 +75,24 @@ def template_line(facts: Facts) -> str:
     return facts.template
 
 
-def build_prompt(req: beat_pb2.GenerationRequest) -> tuple[str, Facts]:
-    """Build the LLM prompt and return it with the grounded facts."""
+def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None) -> tuple[str, Facts]:
+    """Build the LLM prompt and return it with the grounded facts. `enrichment`
+    is an optional list of retrieved Facts (knowledge.Fact) the beat may cite;
+    their numbers are added to the allowed set so the filter still guards them."""
     persona = personas.get(req.persona_id)
     facts = extract_facts(req.event)
     energy = max(0.0, min(1.0, req.energy + persona.energy_bias))
     energy_word = "very high" if energy > 0.75 else "high" if energy > 0.5 else "measured"
     recent = _window_summary(list(req.window))
+
+    context_block = ""
+    if enrichment:
+        for ef in enrichment:
+            for n in ef.numbers:
+                facts.allowed_numbers.add(int(n))
+        context_block = "\nContext you MAY weave in (optional, already verified):\n" + "\n".join(
+            f"- {ef.text}" for ef in enrichment
+        )
 
     sport = "football" if facts.domain == "football" else "cricket"
     prompt = (
@@ -89,6 +100,7 @@ def build_prompt(req: beat_pb2.GenerationRequest) -> tuple[str, Facts]:
         f"{req.language}, with {energy_word} energy, in ONE short sentence.\n"
         f"State ONLY these facts — invent nothing, especially no numbers:\n"
         + "\n".join(facts.prompt_lines)
+        + context_block
         + (f"\nRecent: {recent}.\n" if recent else "\n")
         + "Do not repeat phrasing from recent moments. Output only the line."
     )

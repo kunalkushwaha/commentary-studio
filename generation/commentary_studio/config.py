@@ -39,6 +39,12 @@ class Config:
     s3_bucket: str = _env("CS_S3_BUCKET", "cs-audio")
     s3_secure: bool = _env("CS_S3_SECURE", "false").lower() == "true"
 
+    # Historical & knowledge store (enrichment). Empty DSN disables enrichment.
+    postgres_dsn: str = _env(
+        "CS_POSTGRES_DSN", "postgresql://studio:studio@localhost:5432/studio"
+    )
+    enrich: bool = _env("CS_ENRICH", "true").lower() != "false"
+
     @classmethod
     def load(cls) -> "Config":
         return cls()

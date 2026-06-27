@@ -29,15 +29,17 @@ def _clamp01(x: float) -> float:
 
 
 class GenerationService:
-    def __init__(self, llm: LLMProvider, tts: TTSProvider, filt: Filter, store: ObjectStore):
+    def __init__(self, llm: LLMProvider, tts: TTSProvider, filt: Filter, store: ObjectStore, knowledge=None):
         self.llm = llm
         self.tts = tts
         self.filt = filt
         self.store = store
+        self.knowledge = knowledge  # optional KnowledgeStore for enrichment
 
     def render(self, req: beat_pb2.GenerationRequest) -> beat_pb2.Beat:
         """Produce a fully rendered Beat for one request."""
-        prompt, facts = build_prompt(req)
+        enrichment = self._enrich(req)
+        prompt, facts = build_prompt(req, enrichment=enrichment)
         persona = personas.get(req.persona_id)
         fallback = template_line(facts)
 
@@ -75,6 +77,19 @@ class GenerationService:
             created_ts=now,
             play_after_ts=req.play_after_ts,
         )
+
+    def _enrich(self, req: beat_pb2.GenerationRequest):
+        """Retrieve grounded historical facts about this moment's actors."""
+        if not self.knowledge:
+            return []
+        ev = req.event
+        subject_ids = [a.id for a in ev.actors if a.id]
+        tags = list(ev.tags) + [a.role for a in ev.actors]
+        if "runs_required" in ev.state_delta.fields:
+            tags.append("chase")
+        if ev.state_delta.fields.get("over") and ev.state_delta.fields["over"].number_value >= 16:
+            tags.append("death_overs")
+        return self.knowledge.retrieve(ev.domain, subject_ids, tags, limit=2)
 
     def run(self, brokers: list[str], topic_in: str, topic_out: str, group: str) -> None:
         """Consume GenerationRequests and produce rendered Beats (blocking)."""

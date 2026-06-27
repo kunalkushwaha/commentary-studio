@@ -127,7 +127,7 @@ Recommended order to break ground:
 
 - [x] `P2-1` Football adapter on the same canonical Event Model — **proves the domain-agnostic core.** `internal/adapter/football.go` (goal/card/shot/save/penalty → Event), football significance weights + late-game modifier, domain-dispatched fact extraction + templates in `generation/prompt.py`. Registered in both ingest paths. Unit-tested (Go + Python) + **validated e2e**: a football finish flowed through the *same* state→significance→pacer→generation→TTS→delivery pipeline (goal preempted a shot; proper football commentary out).
 - [ ] `P2-2` All four intelligence tiers (Template → Light-AI → Analytical+Historical → Full-LLM), auto-selected by significance with integrator overrides. (design §8.7)
-- [ ] `P2-3` Historical & Knowledge store: Postgres stats/records + pgvector (or Qdrant) semantic retrieval; planner/generator can query for enrichment facts. (design §8.6)
+- [x] `P2-3` Historical & Knowledge store (design §8.6): Postgres `knowledge` table (subject/tags/numbers + pgvector column) seeded for demo subjects; `generation/knowledge.py` retrieves enrichment facts ranked by subject + situational-tag relevance; wired into `build_prompt` (context block + retrieved numbers added to the filter's allowed set so they stay grounded). Unit-tested (ranking, fetch, failure-safety, prompt/allowed-numbers) + **validated against real Postgres** (Kohli/Bumrah/Saka facts retrieved by situation). Semantic (embedding) ranking is a follow-on behind the same interface; stronger stat-usage comes with the Analytical tier (P2-2).
 - [ ] `P2-4` Any-language output on demand (no per-language build).
 - [ ] `P2-5` Real-time TTS upgrade: CosyVoice2 (~150 ms streaming) behind the same abstraction. Needs a GPU node.
 - [ ] `P2-6` Voice cloning + named personalities: F5-TTS / Fish Speech backend; persona-profile attributes resolved at the voice layer.
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P2-3 · Historical/knowledge store (Postgres+pgvector schema) + retrieval ranked by subject+situational tags, wired into the prompt with grounded numbers. 25 pytest green; real-DB retrieval validated (Kohli/Bumrah/Saka facts by situation).
 - 2026-06-27 · P2-1 · **Football adapter — domain-agnostic core proven.** Football events flow through the same pipeline as cricket (adapter + scoring weights + templates only). Go+Python unit tests; e2e football finish produced football commentary with cross-domain preemption.
 - 2026-06-27 · P1-LATENCY + P1-PERSONA · Per-beat latency_budget_ms (significance-scaled, 2–8s band) carried + render-time-vs-budget logging. Persona presets confirmed done. Tests green.
 - 2026-06-27 · P1-SIG-1/2/3 · Significance deepened: chase + death-overs modifiers, configurable weights/toggles (significance.Config), and confirmed sig→tier/energy/latency one-dial wiring (CS_SINGLE_TIER). Tests green.
