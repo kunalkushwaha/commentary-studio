@@ -136,7 +136,7 @@ Recommended order to break ground:
 ## Phase 3 — Productize
 
 - [ ] `P3-1` Hosted multi-tenant API: auth, stream/adapter/persona registration, push events, subscribe to outputs.
-- [ ] `P3-2` LLM production backend: swap `claude -p` subprocess for streaming **Claude Messages API** (same prompts); add **Gemini** as a second routed backend. (tech-stack: LLM stages)
+- [~] `P3-2` Claude Messages API backend (`llm/claude_api.py`) behind the same `generate()` interface — same prompts as `claude -p`, real API call that scales/streams. `auto` factory now prefers API (key+SDK present) → CLI → template. Injectable client → unit-tested (text extraction, model/prompt pass-through, error + no-client fallback) without a key. Optional `[api]` extra (`anthropic`). *Remaining: live key validation; token-streaming to delivery; **Gemini** as a second routed backend.*
 - [ ] `P3-3` SDK/widget: package the TS client (subscription, playback, caption sync, reconnection); plan mobile.
 - [ ] `P3-4` Self-host package: single Helm chart bringing up the whole system on any conformant k8s, provider abstractions pointed at open-source LLM/TTS. No Cloud-Run-only dependencies.
 - [~] `P3-5` Adapter authoring **guide written** (`docs/adapters.md`): the 3 touch-points (Go `Adapter`, significance weights, generation facts/template), rules (deterministic event_id, stream_id keying, open payload), a worked tennis example, and testing. Accurate against the cricket+football adapters. *Remaining: the declarative CUE/JSON-Schema + WASM-hook SDK so non-Go integrators author mappings without recompiling.*
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P3-2 · Claude Messages API LLM backend behind the same interface; auto-factory prefers API→CLI→template. Mockable client, 5 unit tests (no key needed). 34 pytest green.
 - 2026-06-27 · P2-4 · Any-language on demand validated: grounded Hindi + Spanish commentary via the LLM path (language flows to the prompt; no per-language build).
 - 2026-06-27 · P2-2 · Four intelligence tiers behave distinctly (Template skips LLM → Light-AI → Analytical pulls enrichment → Full-LLM arc), auto-selected by significance. Spy-LLM unit tests; 29 pytest green.
 - 2026-06-27 · P2-3 · Historical/knowledge store (Postgres+pgvector schema) + retrieval ranked by subject+situational tags, wired into the prompt with grounded numbers. 25 pytest green; real-DB retrieval validated (Kohli/Bumrah/Saka facts by situation).

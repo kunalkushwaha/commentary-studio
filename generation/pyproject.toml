@@ -17,6 +17,8 @@ dev = [
 ]
 # Optional, heavy: the Kokoro TTS backend (also needs the espeak-ng system package).
 kokoro = ["kokoro>=0.9", "soundfile", "numpy"]
+# Production LLM backend: the Claude Messages API (needs ANTHROPIC_API_KEY).
+api = ["anthropic>=0.40"]
 
 [build-system]
 requires = ["setuptools>=68"]
