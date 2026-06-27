@@ -11,3 +11,4 @@ export type {
   ClientOptions,
   StreamHandlers,
 } from "./client.js";
+export { BeatPlayer, shouldBargeIn } from "./player.js";

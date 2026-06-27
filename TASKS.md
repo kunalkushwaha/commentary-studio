@@ -111,8 +111,8 @@ Recommended order to break ground:
 - [x] `P1-LATENCY-2` Scorer "spends" budget on marquee moments: `latencyBudgetMs` interpolates floor→ceil by significance (a wicket gets the full ~8 s, a dot ~2–3 s), mirroring `EstimateDuration`. Unit-tested.
 
 ### P1-VOICE — Audio realtime
-- [ ] `P1-VOICE-1` Streaming audio chunks + crossfade; natural rhythm with controlled silence. (design §8.8) *(Deferred: needs a streaming TTS backend — CosyVoice2, P2-5. The batch tone/Kokoro backends emit complete WAVs.)*
-- [~] `P1-VOICE-2` Barge-in **decision** is implemented in the pacer scheduler (Preempt). The audio-layer cut/crossfade is deferred with P1-VOICE-1 (needs streaming TTS).
+- [~] `P1-VOICE-1` Utterance-level pacing realized client-side (sequential queue + controlled handoff). True streaming-chunk **crossfade** within a beat still needs a streaming TTS backend (CosyVoice2, P2-5) — the batch tone/Kokoro backends emit complete WAVs.
+- [x] `P1-VOICE-2` Barge-in: **decision** in the pacer scheduler (Preempt) + **audio-layer cut** in the SDK (`BeatPlayer`/`shouldBargeIn`) and the demo player — a breaking beat stops the current clip, clears pending minor beats, and plays immediately. Unit-checked (logic + player on compiled output).
 
 ### P1-PERSONA — Presets
 - [x] `P1-PERSONA-1` Persona presets in `generation/personas.py` (`neutral-en-anchor`, `excited-en-hype`, `excited-hi-anchor`): tone prompt, energy bias, language, voice id. Applied in `render()` (validated in the demo — `excited-en-hype` raised energy by its bias). Named-personality/cloning + per-persona energy curves are P2.

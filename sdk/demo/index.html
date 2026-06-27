@@ -38,17 +38,34 @@
   const energyColor = (e) => `hsl(${(1 - e) * 210}, 80%, 55%)`; // blue (calm) → red (hot)
 
   let es = null;
-  const queue = [];
-  let playing = false;
+  const queue = [];          // pending {url, priority}
+  let current = null;        // { audio, priority }
+  const BARGE_MARGIN = 25;   // mirrors the pacer's preempt margin
   const $ = (id) => document.getElementById(id);
 
-  async function playNext() {
-    if (playing || !$("audio").checked) return;
-    const url = queue.shift();
-    if (!url) return;
-    playing = true;
-    try { const a = new Audio(url); a.onended = a.onerror = () => { playing = false; playNext(); }; await a.play(); }
-    catch { playing = false; }
+  function playClip(item) {
+    const a = new Audio(item.url);
+    current = { audio: a, priority: item.priority };
+    a.onended = a.onerror = () => { current = null; playNext(); };
+    a.play().catch(() => { current = null; });
+  }
+
+  function enqueue(url, priority) {
+    if (!$("audio").checked) return;
+    if (!current) { playClip({ url, priority }); return; }
+    // Barge-in: a clearly-more-important beat cuts the current clip.
+    if (priority >= current.priority + BARGE_MARGIN) {
+      current.audio.onended = null; current.audio.pause();
+      queue.length = 0;            // breaking moment supersedes pending beats
+      playClip({ url, priority });
+    } else {
+      queue.push({ url, priority });
+    }
+  }
+
+  function playNext() {
+    const item = queue.shift();
+    if (item) playClip(item);
   }
 
   function render(beat) {
@@ -63,7 +80,7 @@
       </div>`;
     el.querySelector(".text").textContent = beat.text;
     $("feed").appendChild(el);
-    if (beat.audio_ref) { queue.push(audioUrl(beat)); playNext(); }
+    if (beat.audio_ref) enqueue(audioUrl(beat), beat.priority || 0);
   }
 
   function connect() {
