@@ -131,7 +131,7 @@ Recommended order to break ground:
 - [x] `P2-4` Any-language output on demand: `language` flows from the request through `build_prompt` ("Call this … in {language}") to the LLM — no per-language build. **Validated** grounded Hindi + Spanish commentary via `claude_cli` (numbers stayed grounded through the filter). (The deterministic template backend is English-only by nature; LLM backends do any language.)
 - [~] `P2-5` CosyVoice2 backend (`tts/cosyvoice2.py`) behind the same `synthesize` abstraction (streaming ~150 ms, multilingual; emotion→speed). Lazy/optional import; `auto` never selects it; explicit opt-in. **Code-complete + factory-tested**; running it needs a GPU node + model weights (unavailable here).
 - [~] `P2-6` Voice cloning: F5-TTS backend (`tts/f5.py`) where `voice` is a reference-audio path; persona `legend-clone` carries the clone ref (resolved at the voice layer). **Code-complete + factory-tested**; needs GPU + weights to run, and **persona governance/consent** (open decision #7) before shipping cloned voices.
-- [ ] `P2-7` Truth source for historical stats (open question #3) decided and wired in.
+- [~] `P2-7` Ingestion path wired: `python -m commentary_studio.loadkb facts.json` bulk-loads any dataset into the knowledge store (validated — loaded + retrieved sample facts). The *source* (licensed feed / scraped / integrator-provided — open decision #3) is a product/licensing choice; swapping it is now a data task, not code.
 
 ## Phase 3 — Productize
 
