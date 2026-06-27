@@ -52,10 +52,18 @@
   player.addEventListener("ended", onClipDone);
   player.addEventListener("error", onClipDone);
 
+  let audioReady = false;
   function unlockAudio() {
-    // Brief silent play within the click gesture to satisfy autoplay policy.
-    const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAAA";
-    try { player.src = SILENT; player.play().catch(() => {}); } catch (e) {}
+    // Play a (verified-valid) silent clip inside the click gesture so the
+    // browser marks this element as user-activated; later async plays then work.
+    const SILENT = "data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQgAAAAAAAAAAAAA";
+    try {
+      player.muted = false;
+      player.src = SILENT;
+      const p = player.play();
+      if (p) p.then(() => { audioReady = true; })
+             .catch((e) => { $("status").textContent = "autoplay blocked (" + (e.name||e) + ") — click a line to hear it"; });
+    } catch (e) {}
   }
 
   function onClipDone() { playing = false; curPriority = -1; playNext(); }
