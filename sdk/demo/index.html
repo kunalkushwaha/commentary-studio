@@ -40,25 +40,42 @@
 
   let es = null;
   const queue = [];          // pending {url, priority}
-  let current = null;        // { audio, priority }
+  let curPriority = -1;
+  let playing = false;
   const BARGE_MARGIN = 25;   // mirrors the pacer's preempt margin
   const $ = (id) => document.getElementById(id);
 
+  // ONE reusable audio element, unlocked by the Connect click (a user gesture).
+  // Reusing a gesture-unlocked element avoids the autoplay block that hits
+  // freshly-created Audio() objects inside async (SSE) callbacks.
+  const player = new Audio();
+  player.addEventListener("ended", onClipDone);
+  player.addEventListener("error", onClipDone);
+
+  function unlockAudio() {
+    // Brief silent play within the click gesture to satisfy autoplay policy.
+    const SILENT = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAACJWAAACABAAZGF0YQAAAAAA";
+    try { player.src = SILENT; player.play().catch(() => {}); } catch (e) {}
+  }
+
+  function onClipDone() { playing = false; curPriority = -1; playNext(); }
+
   function playClip(item) {
-    const a = new Audio(item.url);
-    current = { audio: a, priority: item.priority };
-    a.onended = a.onerror = () => { current = null; playNext(); };
-    a.play().catch(() => { current = null; });
+    playing = true; curPriority = item.priority;
+    player.src = item.url;
+    player.play().catch((err) => {
+      playing = false; curPriority = -1;
+      $("status").textContent = "⚠ audio blocked: " + (err && err.name ? err.name : err);
+    });
   }
 
   function enqueue(url, priority) {
     if (!$("audio").checked) return;
-    if (!current) { playClip({ url, priority }); return; }
+    if (!playing) { playClip({ url, priority }); return; }
     // Barge-in: a clearly-more-important beat cuts the current clip.
-    if (priority >= current.priority + BARGE_MARGIN) {
-      current.audio.onended = null; current.audio.pause();
+    if (priority >= curPriority + BARGE_MARGIN) {
       queue.length = 0;            // breaking moment supersedes pending beats
-      playClip({ url, priority });
+      playClip({ url, priority }); // setting src replaces current playback
     } else {
       queue.push({ url, priority });
     }
@@ -86,6 +103,7 @@
 
   function connect() {
     if (es) { es.close(); es = null; $("go").textContent = "Connect"; $("go").classList.add("off"); $("status").textContent = "disconnected"; return; }
+    unlockAudio();   // this runs inside the click gesture -> unlocks playback
     const stream = $("stream").value.trim();
     es = new EventSource(`${DELIVERY}/streams/${encodeURIComponent(stream)}/sse`);
     $("status").textContent = "connecting…";
