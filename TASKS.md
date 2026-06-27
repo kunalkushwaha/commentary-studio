@@ -81,7 +81,7 @@ Recommended order to break ground:
 - [x] `P0-CLIENT-3` Browser demo page (`sdk/demo/index.html`): stream picker, Connect/Disconnect, live energy-colored beat feed, audio toggle. Self-contained (no build step needed to run).
 
 ### P0-REPLAY — Replay harness
-- [x] `P0-REPLAY-1` Two hand-authored ball-by-ball sample files in `data/samples/` (boundaries, wickets, tight chase) with provenance noted in `data/samples/README.md`. (Real recorded/licensed feeds stay out of git; integrators bring their own.)
+- [x] `P0-REPLAY-1` **Real recorded match data** (not just hand-authored): `scripts/cricsheet_to_jsonl.py` converts free, open [Cricsheet](https://cricsheet.org) match JSON → the adapter schema. Committed a real T20 (England v Sri Lanka, Edgbaston — 240 balls) + its chase-finish slice, **validated through the cricket adapter** (240 mapped, wides/no-balls correctly deduped). Hand-authored samples remain for quick tests. This satisfies the design's Phase-0 exit ("watch a *recorded* match replay") with genuine data; a *live* feed is still a provider choice (open decision #2).
 - [x] `P0-REPLAY-2` `spine ingest --delay <dur>` replays records at a live-like cadence (e.g. one ball every 4s); ctx-cancellable. Tested.
 
 ### P0-EXIT — Integration
@@ -177,6 +177,7 @@ Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <t
 - 2026-06-27 · P3-1 (registry) · Per-stream config registry (streams table + cached Postgres-backed registry) so one engine serves many configured streams. Validated e2e: demo-rcb-mi rendered with its registered Hindi persona. Registry unit tests green. Full hosted API (auth/registration) remains.
 - 2026-06-27 · P4-3 (audio cache) · Content-addressed audio caching (ObjectStore.cached_audio by text+voice+lang) skips TTS for repeated lines. Validated against real MinIO (one object, one synth). All 3 cost levers now done.
 - 2026-06-27 · P4-1/P4-3 · Concurrency: KEDA ScaledObjects scale pace/generation on Kafka lag (stream_id partitioning keeps order); cost levers tier-routing + autoscaling in place (audio caching remains). Chart renders with autoscaling on.
+- 2026-06-27 · P0-REPLAY-1 (real data) · cricsheet_to_jsonl.py converts open Cricsheet matches to the adapter schema; committed a real England v Sri Lanka T20 (240 balls) + chase-finish slice, validated through the adapter. Replaces hand-authored-only data with a real recorded match.
 - 2026-06-27 · P4-2 (re-validated live) · Scraped the running pipeline's /metrics: `cs_beats_delivered_total 6` (matched the 6 beats that flowed), `cs_beats_emitted_total{tier=...}`, `cs_beats_dropped_total`, plus `cs_delivery_age_seconds` (per-beat latency histogram — the Phase-4 exit criterion) and `cs_significance` distribution. Observability operationally confirmed end-to-end.
 - 2026-06-27 · P4-2 · Observability: Prometheus metrics across the spine (events/beats counters, significance + per-beat delivery-age histograms), /metrics on delivery+ingest-serve, standalone for pace, Helm scrape annotations. Validated by scraping real counters.
 - 2026-06-27 · P3-3 · SDK packaged as a publishable npm module (exports map, types, README); npm pack produces a clean tarball.
