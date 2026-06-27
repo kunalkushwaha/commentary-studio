@@ -38,12 +38,13 @@ class ObjectStore:
         )
         return f"s3://{self._bucket}/{key}"
 
-    def cached_audio(self, text: str, voice: str, language: str, synth) -> tuple[str, int, str]:
-        """Content-addressed audio: identical (text, voice, language) reuses the
-        stored object instead of re-synthesizing (a cost lever — commentary
-        repeats lines like "Dot ball"). Returns (ref, duration_ms, fmt).
-        `synth` is called only on a cache miss."""
-        digest = hashlib.sha1(f"{language}|{voice}|{text}".encode()).hexdigest()
+    def cached_audio(self, text: str, voice: str, language: str, synth, variant: str = "") -> tuple[str, int, str]:
+        """Content-addressed audio: identical (variant, text, voice, language)
+        reuses the stored object instead of re-synthesizing (a cost lever —
+        commentary repeats lines like "Dot ball"). `variant` (the TTS backend)
+        is part of the key so switching backends never serves stale audio.
+        Returns (ref, duration_ms, fmt). `synth` is called only on a cache miss."""
+        digest = hashlib.sha1(f"{variant}|{language}|{voice}|{text}".encode()).hexdigest()
         key = f"cache/{digest}.wav"
         try:
             st = self._client.stat_object(self._bucket, key)

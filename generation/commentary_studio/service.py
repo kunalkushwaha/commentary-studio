@@ -92,7 +92,7 @@ class GenerationService:
         synth = lambda: self.tts.synthesize(text, voice, emotion)  # noqa: E731
         cache = getattr(self.store, "cached_audio", None)
         if cache:
-            return cache(text, voice, req.language, synth)
+            return cache(text, voice, req.language, synth, variant=self.tts.name)
         audio = synth()
         return self.store.put_audio(req.stream_id, req.request_id, audio), audio.duration_ms, audio.fmt
 

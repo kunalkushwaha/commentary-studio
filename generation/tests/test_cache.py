@@ -25,8 +25,8 @@ class CachingFakeStore:
     def __init__(self):
         self.objects = {}
 
-    def cached_audio(self, text, voice, language, synth):
-        key = (language, voice, text)
+    def cached_audio(self, text, voice, language, synth, variant=""):
+        key = (variant, language, voice, text)
         if key not in self.objects:
             a = synth()
             self.objects[key] = (f"s3://t/{len(self.objects)}.wav", a.duration_ms, a.fmt)
