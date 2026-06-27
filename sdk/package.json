@@ -6,14 +6,29 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "sideEffects": false,
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "npm run typecheck"
+    "test": "npm run typecheck",
+    "prepublishOnly": "npm run build"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
+  "keywords": ["commentary", "sse", "sports", "realtime"],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kunalkushwaha/commentary-studio.git",
+    "directory": "sdk"
+  },
   "dependencies": {
     "@bufbuild/protobuf": "^2.2.3"
   },
