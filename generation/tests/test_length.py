@@ -68,3 +68,14 @@ def test_long_output_rejected_when_no_word_budget():
 class _NoStore:
     def put_audio(self, s, b, a):
         return "s3://t/x.wav"
+
+
+def test_speech_text_lowercases_caps_emphasis():
+    from commentary_studio.service import _speech_text
+    s = _speech_text("OH, that is SIX! V Kohli PULLS J Bumrah — 182 for 5, he's GONE!")
+    # all-caps emphasis words spoken as words; numbers untouched
+    assert "six" in s and "SIX" not in s
+    assert "pulls" in s and "gone" in s and "182" in s
+    # single-letter initials dropped so names are spoken naturally
+    assert "Kohli" in s and "Bumrah" in s
+    assert "V Kohli" not in s and "J Bumrah" not in s

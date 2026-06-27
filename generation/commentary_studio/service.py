@@ -9,6 +9,7 @@ unit-testable.
 from __future__ import annotations
 
 import logging
+import re
 import time
 
 from commentary.v1 import beat_pb2
@@ -26,6 +27,27 @@ log = logging.getLogger(__name__)
 
 def _clamp01(x: float) -> float:
     return max(0.0, min(1.0, x))
+
+
+# A single-letter initial before a capitalized surname ("V Kohli", "J Bumrah").
+# Single emphasis words don't exist (those are >=2 letters), so this is safe.
+_INITIAL = re.compile(r"\b[A-Z]\b\.?\s+(?=[A-Z][a-z])")
+
+
+def _speech_text(text: str) -> str:
+    """Make text natural for TTS without changing the displayed caption:
+    - drop single-letter name initials so "V Kohli" is spoken "Kohli" (not
+      "vee kohli" / spelled out);
+    - lowercase ALL-CAPS emphasis words (>=2 letters) so "SIX" is a word, not
+      letters. Mixed-case names, numbers, and punctuation are untouched."""
+    text = _INITIAL.sub("", text)
+    out = []
+    for tok in text.split(" "):
+        letters = [c for c in tok if c.isalpha()]
+        if len(letters) >= 2 and all(c.isupper() for c in letters):
+            tok = tok.lower()
+        out.append(tok)
+    return " ".join(out)
 
 
 class GenerationService:
@@ -83,7 +105,10 @@ class GenerationService:
 
         emotion = _clamp01(req.energy + persona.energy_bias)
         tone = classify_tone(req.event)
-        audio_ref, audio_duration_ms, audio_fmt = self._voice(req, text, persona.voice, emotion, tone)
+        # Speak emphasis-caps ("SIX", "GONE") as words, not letters — some TTS
+        # G2P spells all-caps tokens. Captions keep the caps; only audio differs.
+        audio_ref, audio_duration_ms, audio_fmt = self._voice(
+            req, _speech_text(text), persona.voice, emotion, tone)
 
         now = Timestamp()
         now.GetCurrentTime()
