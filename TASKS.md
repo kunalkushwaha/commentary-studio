@@ -64,7 +64,7 @@ Recommended order to break ground:
 - [x] `P0-SPINE-4` Match State / Context engine (`internal/state`): per-stream state hash + rolling window in Redis (LPUSH/LTRIM), TTL on hot keys, stream isolation. Unit-tested with miniredis (state merge, window trim, isolation).
 - [x] `P0-SPINE-5` Significance scorer (`internal/significance`): tag-based base scores (wicket>six>four>dot) + chase contextual modifier, clamped [0,1]. Unit-tested (ordering, chase, clamp).
 - [x] `P0-SPINE-6` Commentary Planner/Pacer (`internal/pacer` + `spine pace`): consumes `cs.events` → state.Apply → score → emits `GenerationRequest` (event+window+persona+tier+energy) to `cs.beats` above the floor. Phase-0 pins Light-AI; score→tier dial ready behind a flag. Unit-tested + **validated e2e** (6 events scored 0.20–0.95 with chase context, requests decoded cross-language).
-- [ ] `P0-SPINE-7` Delivery: fan out text + audio refs to subscribers over WebSocket/SSE.
+- [x] `P0-SPINE-7` Delivery (`internal/delivery` + `spine deliver`): SSE server with a per-stream subscriber Hub, consumes `cs.beats.rendered` and fans rendered beats out as `event: beat` JSON (text + audio_ref). `/healthz` + `/streams/{id}/sse`. Hub unit-tested (routing, unsubscribe, slow-subscriber drop); **validated e2e** (curl SSE received an injected rendered beat).
 
 ### P0-GEN — Python generation + voice service
 - [ ] `P0-GEN-1` Prompt & Persona builder v0: assemble prompt from triggering event + recent window + a single hardcoded persona + language. (design §8.7)
@@ -171,6 +171,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P0-SPINE-7 · SSE delivery: per-stream Hub + `spine deliver` consuming cs.beats.rendered. Hub unit tests green; e2e curl SSE received an injected rendered Beat as JSON. **Spine (P0-SPINE) complete.**
 - 2026-06-27 · P0-SPINE-4..5 · State engine (Redis: state hash + rolling window) and significance scorer (tag base + chase modifier). Unit-tested with miniredis; gofmt/vet clean.
 - 2026-06-27 · P0-SPINE-1..3 · Go spine: `ingest` subcommand + cricket adapter + validation/dedup → cs.events (franz-go). Unit tests green; e2e verified against Redpanda with Go→Python proto round-trip. Added GenerationRequest proto.
 - 2026-06-27 · P0-CONTRACTS-1..4 · Defined Event + Beat protos; buf codegen to Go/Python/TS validated (build/import/typecheck); topics + stream_id keying documented; generated code committed.
