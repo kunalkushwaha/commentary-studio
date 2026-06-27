@@ -7,6 +7,7 @@ from .cosyvoice2 import CosyVoice2TTS
 from .f5 import F5TTS
 from .kokoro import KokoroTTS
 from .macsay import SayTTS
+from .qwen import Qwen3TTS
 from .tone import ToneTTS
 
 log = logging.getLogger(__name__)
@@ -30,6 +31,8 @@ def build_tts(backend: str, *, sample_rate: int = 24000) -> TTSProvider:
         return CosyVoice2TTS(sample_rate)
     if backend == "f5":
         return F5TTS(sample_rate)
+    if backend in ("qwen", "qwen3"):
+        return Qwen3TTS.build()
     if backend == "auto":
         if KokoroTTS.available():
             try:
