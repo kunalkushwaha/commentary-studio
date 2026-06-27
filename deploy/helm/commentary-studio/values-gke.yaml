@@ -1,0 +1,48 @@
+# GKE production overlay — `helm install -f values.yaml -f values-gke.yaml`.
+# Points the provider abstractions at managed GCP services and turns on the
+# production LLM backend, GPU TTS, autoscaling, and a GPU node pool for
+# generation (tech-stack doc §"Recommended split"). No Cloud-Run-only features,
+# so the same chart still deploys to plain k8s for self-host.
+
+image:
+  spine:
+    repository: gcr.io/PROJECT_ID/commentary-studio-spine
+  generation:
+    repository: gcr.io/PROJECT_ID/commentary-studio-generation
+
+generation:
+  replicas: 2
+  llmBackend: claude_api     # streaming Claude Messages API in prod
+  ttsBackend: cosyvoice2     # ~150ms streaming TTS on GPU
+
+# Managed backing services (Google Cloud Managed Service for Apache Kafka,
+# Memorystore, Cloud SQL, GCS). Override the hosts with your instances.
+kafka:
+  brokers: "bootstrap.cs-kafka.us-central1.managedkafka.PROJECT_ID.cloud.goog:9092"
+redis:
+  addr: "10.0.0.3:6379"            # Memorystore private IP
+postgres:
+  dsn: "postgresql://studio@10.0.0.4:5432/studio"   # Cloud SQL (password via secret)
+objectStore:
+  endpoint: "storage.googleapis.com"
+  bucket: "PROJECT_ID-cs-audio"
+  existingSecret: "commentary-studio-secrets"        # S3 HMAC keys + ANTHROPIC_API_KEY
+
+autoscaling:
+  enabled: true
+  kafka:
+    bootstrapServers: "bootstrap.cs-kafka.us-central1.managedkafka.PROJECT_ID.cloud.goog:9092"
+  generation:
+    minReplicas: 2
+    maxReplicas: 20
+  pace:
+    minReplicas: 2
+    maxReplicas: 12
+
+# Pin generation to a GPU node pool (NVIDIA L4); served TTS/LLM lives here.
+nodeSelector:
+  cloud.google.com/gke-accelerator: nvidia-l4
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
