@@ -39,6 +39,17 @@ def test_auto_factory_falls_back_to_tone(monkeypatch):
     assert build_tts("auto").name == "tone"
 
 
+def test_gpu_backends_not_auto_selected_and_unavailable_here():
+    # CosyVoice2 / F5 require GPU models that aren't installed in this env.
+    from commentary_studio.tts.cosyvoice2 import CosyVoice2TTS
+    from commentary_studio.tts.f5 import F5TTS
+
+    assert CosyVoice2TTS.available() is False
+    assert F5TTS.available() is False
+    # auto must never pick a GPU backend.
+    assert build_tts("auto").name in ("tone", "kokoro")
+
+
 def _peak(wav_bytes: bytes) -> int:
     import struct
     with wave.open(io.BytesIO(wav_bytes), "rb") as w:

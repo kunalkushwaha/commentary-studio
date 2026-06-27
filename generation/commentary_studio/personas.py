@@ -40,6 +40,15 @@ _PERSONAS = {
         tone="a passionate Hindi cricket commentator",
         energy_bias=0.1,
     ),
+    # A cloned/named personality: with the F5 TTS backend, `voice` is a path to
+    # the reference audio to clone (governance/consent applies — see P2-6 notes).
+    "legend-clone": Persona(
+        id="legend-clone",
+        language="en",
+        voice="voices/legend_ref.wav",
+        tone="a legendary, instantly-recognizable broadcast voice",
+        energy_bias=0.1,
+    ),
 }
 
 _DEFAULT = _PERSONAS["neutral-en-anchor"]

@@ -15,8 +15,10 @@ dev = [
     "pytest",
     "ruff",
 ]
-# Optional, heavy: the Kokoro TTS backend (also needs the espeak-ng system package).
+# Optional, heavy: open-source TTS backends (need a GPU + model weights).
 kokoro = ["kokoro>=0.9", "soundfile", "numpy"]
+cosyvoice = ["numpy"]   # plus the CosyVoice2 model + repo (GPU)
+f5 = ["numpy"]          # plus f5-tts + model weights (GPU)
 # Production LLM backends (need API keys).
 api = ["anthropic>=0.40"]
 gemini = ["google-genai>=0.3"]
