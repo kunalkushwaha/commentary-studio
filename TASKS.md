@@ -102,9 +102,9 @@ Recommended order to break ground:
 - [ ] `P1-PACER-4` Filler vs. event beats: generate color commentary during lulls. *(Deferred — needs a timer-driven filler generator; the pacing/preemption machinery it builds on is now in place.)*
 
 ### P1-SIG — Significance scoring
-- [ ] `P1-SIG-1` Contextual modifiers (e.g. a wicket at 9-down chasing 3 is enormous), not just static event weights.
-- [ ] `P1-SIG-2` Per-integrator configurable thresholds controlling commentary volume.
-- [ ] `P1-SIG-3` Wire significance → intelligence tier + energy level + latency budget (one dial, two views).
+- [x] `P1-SIG-1` Contextual modifiers: run-chase tightness **and** death-overs ramp blended on top of static tag weights. Unit-tested.
+- [x] `P1-SIG-2` Configurable scoring (`significance.Config`): overridable per-tag weights + modifier toggles via `NewWithConfig`; commentary volume controlled by `CS_SIGNIFICANCE_FLOOR`. Unit-tested.
+- [x] `P1-SIG-3` One-dial wiring confirmed: significance → **tier** (`pacer.tierFor`, toggle `CS_SINGLE_TIER`), → **energy** (`energy=significance` in the request), → **latency budget** (`pacer.EstimateDuration` scales beat length with significance). Two views of the same dial (design §9).
 
 ### P1-LATENCY — Broadcast path
 - [ ] `P1-LATENCY-1` Hit the 2–8 s end-to-end target on the live path; per-stream configurable budget.
@@ -170,6 +170,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P1-SIG-1/2/3 · Significance deepened: chase + death-overs modifiers, configurable weights/toggles (significance.Config), and confirmed sig→tier/energy/latency one-dial wiring (CS_SINGLE_TIER). Tests green.
 - 2026-06-27 · P1-PACER-1/2/3 · Real-time pacing scheduler: per-stream channel model, significance-scaled beat durations, min-gap, priority preemption/barge-in. 6 scheduler unit tests + e2e burst (emitted=3, preempted=2, dropped=3). Dedup via generation filter. Filler (P1-PACER-4) deferred.
 - 2026-06-27 · P1-FEED-1/2 · Provider-agnostic live push endpoint (spine ingest-serve): POST object/array/NDJSON → cs.events with cross-request dedup. Validated e2e.
 - 2026-06-27 · P0-EXIT-1..2 · **Phase 0 complete.** scripts/demo.sh + make demo replay a match end-to-end at live cadence → grounded text + audio; audio HTTP-fetchable for the browser demo. Exit gate met.

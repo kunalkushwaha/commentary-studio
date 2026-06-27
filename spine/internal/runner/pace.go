@@ -47,7 +47,7 @@ func Pace(ctx context.Context, cfg config.Config, args []string) error {
 		SignificanceFloor: cfg.SignificanceFloor,
 		PersonaID:         cfg.DefaultPersonaID,
 		Language:          cfg.DefaultLanguage,
-		Phase0SingleTier:  true,
+		Phase0SingleTier:  cfg.SingleTier,
 	})
 	sched := pacer.NewScheduler(cfg.PacerMinGap, uint32(cfg.PacerPreemptMargin))
 

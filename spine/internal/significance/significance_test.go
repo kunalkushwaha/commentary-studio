@@ -42,3 +42,33 @@ func TestScore_ClampedAtOne(t *testing.T) {
 		t.Errorf("score must clamp to 1.0, got %.2f", got)
 	}
 }
+
+func TestScore_DeathOversRaiseStakes(t *testing.T) {
+	s := New()
+	early := s.Score(ev("four"), map[string]float64{"over": 8.0})
+	death := s.Score(ev("four"), map[string]float64{"over": 19.0})
+	if !(death > early) {
+		t.Errorf("death overs should score higher: death=%.2f early=%.2f", death, early)
+	}
+}
+
+func TestScore_ConfigurableWeightsAndToggles(t *testing.T) {
+	// Disable modifiers and override the four weight.
+	s := NewWithConfig(Config{
+		BaseByTag:  map[string]float64{"four": 0.9},
+		Chase:      false,
+		DeathOvers: false,
+	})
+	got := s.Score(ev("four"), map[string]float64{"runs_required": 3, "over": 19})
+	if got != 0.9 {
+		t.Errorf("custom weight w/ modifiers off = %.2f, want 0.90", got)
+	}
+}
+
+func TestNewWithConfig_FillsDefaults(t *testing.T) {
+	// Empty config still scores known tags via default weights.
+	s := NewWithConfig(Config{Chase: true})
+	if s.Score(ev("wicket"), nil) < 0.8 {
+		t.Error("default wicket weight should apply when BaseByTag omitted")
+	}
+}

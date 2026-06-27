@@ -31,6 +31,11 @@ type Config struct {
 	DefaultPersonaID  string
 	DefaultLanguage   string
 
+	// SingleTier pins every beat to one intelligence tier (Light-AI) — the
+	// Phase-0 default. Set false to let significance pick across all four tiers
+	// (the cost/richness dial; P2 implements the tier behaviors).
+	SingleTier bool
+
 	// Real-time pacing (the pacer scheduler)
 	PacerMinGap        time.Duration // silence left after a beat
 	PacerPreemptMargin int           // priority gap required to barge in
@@ -51,6 +56,7 @@ func Load() Config {
 		SignificanceFloor:  envFloat("CS_SIGNIFICANCE_FLOOR", 0.15),
 		DefaultPersonaID:   env("CS_DEFAULT_PERSONA", "neutral-en-anchor"),
 		DefaultLanguage:    env("CS_DEFAULT_LANGUAGE", "en"),
+		SingleTier:         env("CS_SINGLE_TIER", "true") != "false",
 		PacerMinGap:        envDur("CS_PACER_MIN_GAP", 800*time.Millisecond),
 		PacerPreemptMargin: envInt("CS_PACER_PREEMPT_MARGIN", 25),
 		BeatBaseDuration:   envDur("CS_BEAT_BASE_DURATION", 2500*time.Millisecond),
