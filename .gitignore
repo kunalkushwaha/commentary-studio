@@ -39,3 +39,6 @@ sdk/dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Qwen3-TTS dedicated venv (torch)
+/generation/.venv-qwen/

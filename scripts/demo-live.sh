@@ -5,6 +5,14 @@
 #
 #   make demo-live          # then open http://localhost:8000  and click Connect
 #
+# Backends (env): CS_LLM_BACKEND=claude_cli|template  CS_TTS_BACKEND=say|qwen3
+#   Qwen3-TTS (local, open-weights) needs a torch venv — one-time setup:
+#     cd generation && uv venv --python 3.11 .venv-qwen \
+#       && uv pip install --python .venv-qwen/bin/python \
+#            qwen-tts soundfile numpy protobuf kafka-python-ng minio "psycopg[binary]"
+#   then:  CS_TTS_BACKEND=qwen3 make demo-live   (this script auto-uses .venv-qwen)
+#   (Qwen3-TTS is ~50s/synthesis on Apple-Silicon MPS — great quality, slow.)
+#
 # Ctrl-C to stop. Requires `make up` first.
 set -uo pipefail
 
@@ -15,7 +23,7 @@ export PYTHONUNBUFFERED=1
 export CS_LLM_BACKEND="${CS_LLM_BACKEND:-template}"   # instant; set claude_cli/ollama for richer text
 export CS_TTS_BACKEND="${CS_TTS_BACKEND:-auto}"       # auto -> macOS 'say' (real speech)
 export CS_BEAT_TARGET_WORDS="${CS_BEAT_TARGET_WORDS:-0}"   # 0=one-liner; e.g. 60 for big broadcast calls
-export CS_FILTER_MAX_CHARS="${CS_FILTER_MAX_CHARS:-600}"   # room for longer commentary
+export CS_FILTER_MAX_CHARS="${CS_FILTER_MAX_CHARS:-100}"   # room for longer commentary
 
 STREAM="${STREAM:-ipl-final-demo}"
 SAMPLE="${SAMPLE:-$ROOT/data/samples/ipl_final_over.jsonl}"
@@ -23,6 +31,13 @@ DOMAIN="${DOMAIN:-cricket}"
 DELAY="${DELAY:-3s}"
 G="live-$(date +%s)"
 PY="$ROOT/generation/.venv/bin/python"
+# Qwen3-TTS (torch) lives in a separate 3.11 venv; auto-select it for that backend.
+if { [ "$CS_TTS_BACKEND" = "qwen3" ] || [ "$CS_TTS_BACKEND" = "qwen" ]; } \
+   && [ -x "$ROOT/generation/.venv-qwen/bin/python" ]; then
+  PY="$ROOT/generation/.venv-qwen/bin/python"
+  echo "==> using .venv-qwen (Qwen3-TTS, torch)"
+fi
+PY="${CS_GEN_PYTHON:-$PY}"   # explicit override wins
 
 echo "==> building spine"; ( cd "$ROOT/spine" && go build -o /tmp/cs-spine ./cmd/spine ) || exit 1
 
