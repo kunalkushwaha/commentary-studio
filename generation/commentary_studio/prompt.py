@@ -75,10 +75,11 @@ def template_line(facts: Facts) -> str:
     return facts.template
 
 
-def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None) -> tuple[str, Facts]:
+def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None, tier=None) -> tuple[str, Facts]:
     """Build the LLM prompt and return it with the grounded facts. `enrichment`
     is an optional list of retrieved Facts (knowledge.Fact) the beat may cite;
-    their numbers are added to the allowed set so the filter still guards them."""
+    their numbers are added to the allowed set so the filter still guards them.
+    `tier` shapes how much the prompt asks for (the intelligence tier, P2-2)."""
     persona = personas.get(req.persona_id)
     facts = extract_facts(req.event)
     energy = max(0.0, min(1.0, req.energy + persona.energy_bias))
@@ -90,14 +91,22 @@ def build_prompt(req: beat_pb2.GenerationRequest, enrichment=None) -> tuple[str,
         for ef in enrichment:
             for n in ef.numbers:
                 facts.allowed_numbers.add(int(n))
-        context_block = "\nContext you MAY weave in (optional, already verified):\n" + "\n".join(
-            f"- {ef.text}" for ef in enrichment
-        )
+        verb = "Weave in ONE of these verified facts if it fits naturally"
+        if tier == beat_pb2.INTELLIGENCE_TIER_ANALYTICAL_HISTORICAL:
+            verb = "Add insight by weaving in ONE of these verified facts"
+        context_block = f"\n{verb}:\n" + "\n".join(f"- {ef.text}" for ef in enrichment)
+
+    # Tier shapes the ask: a full-LLM beat may reference the match arc.
+    arc = ""
+    length = "ONE short sentence"
+    if tier == beat_pb2.INTELLIGENCE_TIER_FULL_LLM:
+        arc = " You may reference the momentum and how this moment fits the match."
+        length = "one or two vivid sentences"
 
     sport = "football" if facts.domain == "football" else "cricket"
     prompt = (
         f"You are {persona.tone}. Call this single {sport} moment in "
-        f"{req.language}, with {energy_word} energy, in ONE short sentence.\n"
+        f"{req.language}, with {energy_word} energy, in {length}.{arc}\n"
         f"State ONLY these facts — invent nothing, especially no numbers:\n"
         + "\n".join(facts.prompt_lines)
         + context_block

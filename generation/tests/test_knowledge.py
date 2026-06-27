@@ -48,5 +48,5 @@ def test_enrichment_extends_allowed_numbers_and_prompt():
     enrichment = [Fact("Kohli averages 52 in run-chases", [52], "p_kohli", ["chase"], 1.5)]
 
     p, facts = prompt.build_prompt(req, enrichment=enrichment)
-    assert "averages 52" in p and "Context you MAY weave in" in p
+    assert "averages 52" in p and "verified facts" in p
     assert 52 in facts.allowed_numbers  # retrieved number is now grounded

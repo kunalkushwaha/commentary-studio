@@ -37,15 +37,25 @@ class GenerationService:
         self.knowledge = knowledge  # optional KnowledgeStore for enrichment
 
     def render(self, req: beat_pb2.GenerationRequest) -> beat_pb2.Beat:
-        """Produce a fully rendered Beat for one request."""
-        enrichment = self._enrich(req)
-        prompt, facts = build_prompt(req, enrichment=enrichment)
+        """Produce a fully rendered Beat, with depth set by the intelligence
+        tier (design §8.7): Template skips the LLM entirely; Analytical/Full
+        pull historical enrichment; richer tiers ask the LLM for more."""
+        tier = req.tier
+        analytical = tier in (
+            beat_pb2.INTELLIGENCE_TIER_ANALYTICAL_HISTORICAL,
+            beat_pb2.INTELLIGENCE_TIER_FULL_LLM,
+        )
+        enrichment = self._enrich(req) if analytical else []
+        prompt, facts = build_prompt(req, enrichment=enrichment, tier=tier)
         persona = personas.get(req.persona_id)
         fallback = template_line(facts)
 
-        text = self.llm.generate(
-            prompt, GenerateOptions(language=req.language, fallback=fallback)
-        )
+        if tier == beat_pb2.INTELLIGENCE_TIER_TEMPLATE:
+            text = fallback  # deterministic, no model call — fastest/cheapest
+        else:
+            text = self.llm.generate(
+                prompt, GenerateOptions(language=req.language, fallback=fallback)
+            )
         ok, reason = self.filt.check(req.stream_id, text, facts)
         if not ok:
             log.info("filter rejected (%s); using grounded fallback", reason)
