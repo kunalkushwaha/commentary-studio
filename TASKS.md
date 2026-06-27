@@ -18,11 +18,11 @@
 
 | Phase | Goal | Exit criterion | Status |
 |---|---|---|---|
-| **0 — Spine** | Two-binary pipeline on a laptop, replayed cricket data | Watch a recorded match replay flow end-to-end → text + audio out | `[x]` ✅ |
-| **1 — Live demo** | True live/near-live feed, pacer, Broadcast latency, personas | One convincing live match with synced audio + text (**v1 success metric**) | `[ ]` |
-| **2 — Breadth** | Football, all 4 intelligence tiers, historical retrieval, any-language, voice cloning | Football match + multilingual + cloned-voice persona working | `[ ]` |
-| **3 — Productize** | Multi-tenant hosted API, SDK/widget, self-host Helm, adapter SDK | External dev integrates a feed via SDK without our help | `[ ]` |
-| **4 — Scale & polish** | Concurrency, observability, cost controls | Multiple concurrent streams with per-beat latency dashboards | `[ ]` |
+| **0 — Spine** | Two-binary pipeline on a laptop, replayed cricket data | Watch a recorded match replay flow end-to-end → text + audio out | `[x]` ✅ done |
+| **1 — Live demo** | True live/near-live feed, pacer, Broadcast latency, personas | One convincing live match with synced audio + text (**v1 success metric**) | 🟩 engine done · feed/quality = your call; streaming-TTS audio cut needs GPU |
+| **2 — Breadth** | Football, all 4 intelligence tiers, historical retrieval, any-language, voice cloning | Football match + multilingual + cloned-voice persona working | 🟩 football+tiers+retrieval+any-language done · CosyVoice2/cloning need GPU |
+| **3 — Productize** | Multi-tenant hosted API, SDK/widget, self-host Helm, adapter SDK | External dev integrates a feed via SDK without our help | 🟩 registry+auth, Claude/Gemini, SDK pkg, Helm/images, adapter guide done · GKE = cloud |
+| **4 — Scale & polish** | Concurrency, observability, cost controls | Multiple concurrent streams with per-beat latency dashboards | 🟩 autoscaling+metrics+cost levers done · HITL/overlays optional-by-design |
 
 ---
 
