@@ -22,6 +22,9 @@ func NewProducer(brokers []string) (*Producer, error) {
 	cl, err := kgo.NewClient(
 		kgo.SeedBrokers(brokers...),
 		kgo.ProducerLinger(0), // low-latency over throughput (tech-stack doc)
+		// gzip is decodable by every client (Go/Python/TS) with no extra native
+		// deps, unlike franz-go's snappy default — keeps the seams portable.
+		kgo.ProducerBatchCompression(kgo.GzipCompression()),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("busio: new producer: %w", err)

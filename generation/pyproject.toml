@@ -5,6 +5,8 @@ description = "Commentary Studio generation + voice service (prompt builder, LLM
 requires-python = ">=3.9"
 dependencies = [
     "protobuf>=5.28,<6",
+    "kafka-python-ng>=2.2",
+    "minio>=7.2",
 ]
 
 [project.optional-dependencies]
@@ -12,6 +14,8 @@ dev = [
     "pytest",
     "ruff",
 ]
+# Optional, heavy: the Kokoro TTS backend (also needs the espeak-ng system package).
+kokoro = ["kokoro>=0.9", "soundfile", "numpy"]
 
 [build-system]
 requires = ["setuptools>=68"]

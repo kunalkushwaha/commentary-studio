@@ -71,7 +71,7 @@ Recommended order to break ground:
 - [x] `P0-GEN-2` LLM provider abstraction (`llm/`): `generate(prompt, opts) -> str` with `TemplateLLM` (zero-dep, always works) + `ClaudeCLILLM` (`claude -p`) backends and an `auto` factory. Unit-tested. (claude CLI not on this box → auto falls back to template; prod swaps to Claude API in P3-2.)
 - [x] `P0-GEN-3` Style/safety/dedup filter (`filter.py`): length cap, **hallucinated-number guard** (rejects ungrounded stats ≥10), basic safety list, per-stream dedup of recent phrasing. Unit-tested (grounded accept, hallucination reject, duplicate reject).
 - [x] `P0-GEN-4` TTS provider abstraction (`tts/`): `synthesize(text, voice, emotion) -> Audio` with `KokoroTTS` (lazy/optional import, tech-stack default) + `ToneTTS` (zero-dep valid WAV sized to text, emotion→loudness) and an `auto` factory. Unit-tested; WAV validated with ffprobe (3.2s playable). (espeak-ng absent here → auto uses tone; Kokoro is a drop-in when installed.)
-- [ ] `P0-GEN-5` Write generated audio to object storage (local MinIO/GCS-compat or filesystem for now); pass refs back as `Beat`s.
+- [x] `P0-GEN-5` Object storage (`storage.py`, MinIO) + service (`service.py`, `__main__.py`): consume `cs.beats` → build prompt → LLM → filter (fallback to grounded line) → TTS → store audio → publish rendered `Beat` to `cs.beats.rendered`. `render()` is Kafka-free and unit-tested. **Validated e2e** (audio objects in MinIO, refs carried in beats). Fixed cross-language compression: spine producer now uses gzip (kafka-python can't read franz-go's default snappy).
 
 ### P0-CLIENT — Demo client
 - [ ] `P0-CLIENT-1` TypeScript client subscribing to the text + audio streams.
@@ -171,6 +171,7 @@ These block specific tasks; resolve before/at the phase that needs them (from de
 
 Newest first. One line per completed task or notable decision: `YYYY-MM-DD · <task-id or DECISION> · summary`.
 
+- 2026-06-27 · P0-GEN-5 · Generation service complete: MinIO storage + consume cs.beats → render → publish cs.beats.rendered. Fixed Go producer compression to gzip for cross-language reads. render() unit-tested (15 pytest green). Full chain runs.
 - 2026-06-27 · P0-GEN-4 · TTS abstraction: KokoroTTS (optional) + ToneTTS (zero-dep WAV) + auto factory. 12 pytest green, ruff clean, WAV validated with ffprobe.
 - 2026-06-27 · P0-GEN-1..3 · Python generation: prompt+persona builder (grounded facts), LLM abstraction (template + claude_cli + auto factory), style/safety/dedup filter with hallucinated-number guard. 8 pytest green, ruff clean. Fixed pb import-path shim.
 - 2026-06-27 · P0-SPINE-7 · SSE delivery: per-stream Hub + `spine deliver` consuming cs.beats.rendered. Hub unit tests green; e2e curl SSE received an injected rendered Beat as JSON. **Spine (P0-SPINE) complete.**

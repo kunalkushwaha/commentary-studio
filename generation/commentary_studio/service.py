@@ -1,0 +1,108 @@
+"""Generation service: the bridge from cs.beats to cs.beats.rendered.
+
+For each GenerationRequest: build the persona prompt, generate text (LLM),
+guard it (filter; fall back to the grounded template line on rejection),
+synthesize audio (TTS), store it, and emit a rendered Beat. The async event/beat
+flow rides Kafka (tech-stack doc); render() is kept pure of Kafka so it is
+unit-testable.
+"""
+from __future__ import annotations
+
+import logging
+import time
+
+from commentary.v1 import beat_pb2
+from google.protobuf.timestamp_pb2 import Timestamp
+
+from . import personas
+from .filter import Filter
+from .llm.base import GenerateOptions, LLMProvider
+from .prompt import build_prompt, template_line
+from .storage import ObjectStore
+from .tts.base import TTSProvider
+
+log = logging.getLogger(__name__)
+
+
+def _clamp01(x: float) -> float:
+    return max(0.0, min(1.0, x))
+
+
+class GenerationService:
+    def __init__(self, llm: LLMProvider, tts: TTSProvider, filt: Filter, store: ObjectStore):
+        self.llm = llm
+        self.tts = tts
+        self.filt = filt
+        self.store = store
+
+    def render(self, req: beat_pb2.GenerationRequest) -> beat_pb2.Beat:
+        """Produce a fully rendered Beat for one request."""
+        prompt, facts = build_prompt(req)
+        persona = personas.get(req.persona_id)
+        fallback = template_line(facts)
+
+        text = self.llm.generate(
+            prompt, GenerateOptions(language=req.language, fallback=fallback)
+        )
+        ok, reason = self.filt.check(req.stream_id, text, facts)
+        if not ok:
+            log.info("filter rejected (%s); using grounded fallback", reason)
+            text = fallback
+            # If even the fallback duplicates a recent beat, let it through —
+            # a grounded restate beats silence in Phase 0.
+        self.filt.remember(req.stream_id, text)
+
+        emotion = _clamp01(req.energy + persona.energy_bias)
+        audio = self.tts.synthesize(text, persona.voice, emotion)
+        audio_ref = self.store.put_audio(req.stream_id, req.request_id, audio)
+
+        now = Timestamp()
+        now.GetCurrentTime()
+        return beat_pb2.Beat(
+            beat_id=req.request_id,
+            stream_id=req.stream_id,
+            event_id=req.event.event_id,
+            text=text,
+            language=req.language,
+            audio_ref=audio_ref,
+            audio_format=audio.fmt,
+            audio_duration_ms=audio.duration_ms,
+            persona_id=req.persona_id,
+            energy=emotion,
+            significance=req.significance,
+            tier=req.tier,
+            priority=req.priority,
+            created_ts=now,
+            play_after_ts=req.play_after_ts,
+        )
+
+    def run(self, brokers: list[str], topic_in: str, topic_out: str, group: str) -> None:
+        """Consume GenerationRequests and produce rendered Beats (blocking)."""
+        from kafka import KafkaConsumer, KafkaProducer
+
+        consumer = KafkaConsumer(
+            topic_in, bootstrap_servers=brokers, group_id=group,
+            auto_offset_reset="earliest", enable_auto_commit=True,
+            value_deserializer=lambda b: b,
+        )
+        producer = KafkaProducer(bootstrap_servers=brokers)
+        log.info("generation: %s -> %s (group=%s, llm=%s, tts=%s)",
+                 topic_in, topic_out, group, self.llm.name, self.tts.name)
+
+        try:
+            for msg in consumer:
+                req = beat_pb2.GenerationRequest()
+                try:
+                    req.ParseFromString(msg.value)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("bad GenerationRequest: %s", e)
+                    continue
+                t0 = time.time()
+                beat = self.render(req)
+                producer.send(topic_out, key=beat.stream_id.encode(), value=beat.SerializeToString())
+                producer.flush()
+                log.info("beat %s rendered in %dms: %r",
+                         beat.beat_id, int((time.time() - t0) * 1000), beat.text)
+        finally:
+            consumer.close()
+            producer.close()
