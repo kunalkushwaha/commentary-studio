@@ -7,7 +7,7 @@ Feed it a structured event stream (a cricket ball, a football goal, a stock tick
 
 [![Commentary Studio demo](docs/assets/demo.gif)](docs/assets/demo.mp4)
 
-🔊 **[▶ Watch the full clip with sound](docs/assets/demo.mp4)** — real AI commentary, spoken (massy-english persona · Kokoro voice · `claude -p` text)
+🔊 **[▶ Watch the highlights with sound](docs/assets/demo.mp4)** — real AI commentary, *spoken* (massy-english persona · Kokoro voice · `claude -p` text)
 
 </div>
 
