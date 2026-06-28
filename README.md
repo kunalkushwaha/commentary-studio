@@ -157,6 +157,7 @@ Gated only on external inputs: a GPU (CosyVoice2/F5/local-Qwen at speed), a clou
 
 | Doc | What |
 |---|---|
+| [docs/sdk.md](docs/sdk.md) | **SDK & developer guide** — consume it as a library (TS SDK + raw API) |
 | [docs/demo.md](docs/demo.md) | Full demo runbook — every backend, voice, persona, troubleshooting |
 | [docs/deploy.md](docs/deploy.md) | Deployment & self-host — docker-compose, Helm on k8s, GKE overlay |
 | [docs/adapters.md](docs/adapters.md) | How to author a new domain adapter |

@@ -81,9 +81,17 @@ echo "  stream id is already '$STREAM' — click CONNECT, then listen."
 echo "  (clicking Connect unmutes browser autoplay; audio is spoken via macOS 'say')"
 echo "==========================================================="
 echo ""
-echo "==> pushing $(basename "$SAMPLE") through the live webhook (every $DELAY) ..."
+echo "==> pushing $(basename "$SAMPLE") ($DOMAIN) through the live webhook (every $DELAY) ..."
 /tmp/cs-spine feedsim --url http://localhost:8091 --domain "$DOMAIN" --file "$SAMPLE" --delay "$DELAY"
-echo "==> match pushed. Beats are buffered — reconnect any time to re-hear them."
+
+# Also populate the football demo so the UI's stream selector has both sports
+# ready (skipped if it's already the primary, or via PUSH_FOOTBALL=0).
+if [ "${PUSH_FOOTBALL:-1}" = "1" ] && [ "$DOMAIN" != "football" ]; then
+  echo "==> also pushing the football demo (ucl-final) for the selector ..."
+  /tmp/cs-spine feedsim --url http://localhost:8091 --domain football \
+    --file "$ROOT/data/samples/football_finish.jsonl" --delay "$DELAY"
+fi
+echo "==> matches pushed. Pick a stream in the UI; beats are buffered (reconnect any time)."
 echo "==> press Ctrl-C to stop the demo."
 # Keep services up so the browser stays connected.
 while true; do sleep 3600; done

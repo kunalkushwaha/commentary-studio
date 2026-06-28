@@ -7,7 +7,7 @@
   body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #0f1115; color: #e7e9ee; }
   header { padding: 16px 20px; border-bottom: 1px solid #232838; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   h1 { font-size: 18px; margin: 0; font-weight: 650; }
-  input, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #2c3346; background: #171a22; color: #e7e9ee; }
+  input, button, select { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid #2c3346; background: #171a22; color: #e7e9ee; }
   button { cursor: pointer; background: #2d6cdf; border-color: #2d6cdf; }
   button.off { background: #171a22; border-color: #2c3346; }
   #status { font-size: 13px; color: #8b93a7; margin-left: auto; }
@@ -21,8 +21,14 @@
 </style>
 
 <header>
-  <h1>🏏 Commentary Studio</h1>
-  <input id="stream" value="ipl-final-demo" size="16" aria-label="stream id" />
+  <h1>🎙️ Commentary Studio</h1>
+  <select id="demo" title="Pick a demo stream">
+    <option value="ipl-final-demo">🏏 Cricket — IPL final</option>
+    <option value="ucl-final">⚽ Football — UCL final</option>
+    <option value="real-1490677">🏏 Cricket — England v Sri Lanka (real)</option>
+    <option value="__custom">✏️ Custom stream id…</option>
+  </select>
+  <input id="stream" value="ipl-final-demo" size="14" aria-label="stream id" style="display:none" />
   <button id="go">Connect</button>
   <button id="play" class="off" title="Play all received commentary in order">▶ Play feed</button>
   <button id="test" class="off" title="Play a sample clip to check your audio">🔊 Test sound</button>
@@ -160,6 +166,22 @@
     es.addEventListener("error", () => $("status").textContent = "error / retrying…");
     $("go").textContent = "Disconnect"; $("go").classList.remove("off");
   }
+
+  // Demo selector: pick a stream (cricket / football / real / custom).
+  $("demo").addEventListener("change", () => {
+    const v = $("demo").value;
+    if (v === "__custom") {
+      $("stream").style.display = "";
+      $("stream").focus();
+      return;
+    }
+    $("stream").style.display = "none";
+    $("stream").value = v;
+    feedUrls.length = 0;            // new stream -> fresh feed
+    $("feed").innerHTML = "";
+    if (es) { es.close(); es = null; }   // reconnect to the new stream on next Connect/Play
+    $("status").textContent = "selected: " + v + " — click Connect / ▶ Play feed";
+  });
 
   $("go").addEventListener("click", connect);
   $("play").addEventListener("click", playFeed);

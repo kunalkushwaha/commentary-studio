@@ -36,3 +36,8 @@ playback. Each `beat` carries `text`, `language`, `audio_ref`, `energy`,
 
 A zero-build browser demo using these same ideas lives in
 [`demo/index.html`](demo/index.html).
+
+## Full developer guide
+
+API reference, `BeatPlayer` (barge-in), WebVTT captions, React/raw-API recipes, and
+how to push your own events — see **[docs/sdk.md](../docs/sdk.md)**.
