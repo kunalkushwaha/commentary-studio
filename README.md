@@ -5,6 +5,10 @@
 **A real-time, domain-agnostic commentary engine.**
 Feed it a structured event stream (a cricket ball, a football goal, a stock tick) and it produces **synchronized live text + audio commentary** — in any language, any persona, any voice.
 
+[![Commentary Studio demo](docs/assets/demo.gif)](docs/assets/demo.mp4)
+
+🔊 **[▶ Watch the full clip with sound](docs/assets/demo.mp4)** — real AI commentary, spoken (massy-english persona · Kokoro voice · `claude -p` text)
+
 </div>
 
 ---
